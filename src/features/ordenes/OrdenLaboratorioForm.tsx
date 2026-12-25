@@ -12,6 +12,8 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { Checkbox } from '@/components/ui/checkbox'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
 import { Label } from '@/components/ui/label'
+import { periodoValido } from '@/features/medicamentos/medicamento-utils'
+import { RecetaMedicamentos } from '@/features/medicamentos/RecetaMedicamentos'
 import { OrdenLaboratorioDoc } from '@/features/ordenes/OrdenLaboratorioDoc'
 import { MATERIALES, MONTURAS, ordenInicial, ordenSchema, type OrdenValues, TIPOS_LENTE, TRATAMIENTOS } from '@/features/ordenes/orden-schema'
 import { RecetaResumen } from '@/features/recetas/RecetaResumen'
@@ -30,13 +32,20 @@ export function OrdenLaboratorioForm({ cita, onFinalizado }: Props) {
   const form = useForm<OrdenValues>({ resolver: zodResolver(ordenSchema), defaultValues: ordenInicial })
   const [preview, setPreview] = useState<OrdenValues | null>(null)
   const [enviando, setEnviando] = useState<ResultadoOptica | null>(null)
+  const [medicamentos, setMedicamentos] = useState(cita.medicamentos ?? [])
+  const [mostrarErrores, setMostrarErrores] = useState(false)
   const finalizada = !!cita.resultadoOptica
 
   const finalizar = (resultado: ResultadoOptica) =>
     form.handleSubmit(async (orden) => {
+      if (!medicamentos.every(periodoValido)) {
+        setMostrarErrores(true)
+        toast.error('Indica el periodo en horas de cada medicamento de la receta.')
+        return
+      }
       setEnviando(resultado)
       try {
-        await citasService.finalizarOptica(cita.id, resultado, orden)
+        await citasService.finalizarOptica(cita.id, resultado, orden, medicamentos)
         toast.success(
           resultado === 'COMPRO'
             ? `Venta registrada: se generó la orden de laboratorio de ${cita.cliente.nombres}.`
@@ -71,6 +80,13 @@ export function OrdenLaboratorioForm({ cita, onFinalizado }: Props) {
             <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Este paciente no tiene receta registrada.</p>
           )}
         </div>
+
+        <RecetaMedicamentos
+          value={medicamentos}
+          onChange={setMedicamentos}
+          mostrarErrores={mostrarErrores}
+          soloLectura={finalizada}
+        />
 
         <fieldset disabled={finalizada} className="space-y-6 disabled:opacity-60">
           <div className="grid gap-4 sm:grid-cols-2">

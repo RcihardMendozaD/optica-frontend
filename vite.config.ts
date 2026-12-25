@@ -1,7 +1,32 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { GET as catalogoProductos } from './api/catalogo/productos.ts'
+
+/** Sirve en desarrollo la misma función que Vercel, cacheada mientras viva el servidor. */
+function catalogoDev(): Plugin {
+  let cache: string | null = null
+  return {
+    name: 'catalogo-dev',
+    configureServer(server) {
+      server.middlewares.use('/api/catalogo/productos', async (_req, res) => {
+        res.setHeader('Content-Type', 'application/json')
+        if (!cache) {
+          const respuesta = await catalogoProductos()
+          const cuerpo = await respuesta.text()
+          if (!respuesta.ok) {
+            res.statusCode = respuesta.status
+            res.end(cuerpo)
+            return
+          }
+          cache = cuerpo
+        }
+        res.end(cache)
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -9,7 +34,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), catalogoDev()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

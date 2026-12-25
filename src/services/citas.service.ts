@@ -7,6 +7,7 @@ import type {
   Cliente,
   EstadoCita,
   Lensometria,
+  MedicamentoRecetado,
   MotivoCita,
   OrdenTrabajo,
   Receta,
@@ -134,13 +135,20 @@ export const citasService = {
 
   /**
    * POST /citas/{id}/optica → cierra la atención en Óptica.
+   * La receta de medicamentos se guarda en la cita, haya comprado o no.
    * Si compró, se genera la orden de laboratorio para el fabricante.
    */
-  async finalizarOptica(citaId: string, resultado: ResultadoOptica, orden: OrdenInput): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.post(`/citas/${citaId}/optica`, { resultado, orden })
+  async finalizarOptica(
+    citaId: string,
+    resultado: ResultadoOptica,
+    orden: OrdenInput,
+    medicamentos: MedicamentoRecetado[],
+  ): Promise<CitaDetalle> {
+    if (!USE_MOCKS) return api.post(`/citas/${citaId}/optica`, { resultado, orden, medicamentos })
 
     const cita = citaOrFail(citaId)
     cita.resultadoOptica = resultado
+    cita.medicamentos = medicamentos
     cita.estado = 'finalizado'
     if (resultado === 'COMPRO') {
       db.ordenes.push({

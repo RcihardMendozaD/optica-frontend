@@ -77,7 +77,25 @@ export interface Cita {
   estado: EstadoCita
   recetaId?: string
   lensometria?: Lensometria
+  medicamentos?: MedicamentoRecetado[]
   resultadoOptica?: ResultadoOptica
+}
+
+/** Medicamento del catálogo real (GET /api/productos de optica-backend) */
+export interface Medicamento {
+  id: number
+  nombre_producto: string
+  concentracion: string | null
+  /** Ingrediente farmacéutico activo */
+  nombre_ifa: string
+}
+
+/** Línea de la receta de medicamentos creada en Óptica */
+export interface MedicamentoRecetado {
+  productoId: number
+  nombre: string
+  /** Cada cuántas horas se administra; null mientras no se haya indicado */
+  periodoHoras: number | null
 }
 
 export type CategoriaProducto = 'Montura' | 'Luna' | 'Lente de contacto' | 'Accesorio'
