@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Aplica el tema guardado antes de pintar (evita un destello en modo oscuro)
+      if (localStorage.getItem('lumed-theme') === 'dark') document.documentElement.classList.add('dark')
+    </script>
+    <title>LUMED Centro Médico | Gestión Oftalmológica</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="print-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
