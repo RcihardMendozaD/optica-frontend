@@ -1,23 +1,18 @@
 import type { ColumnDef } from '@tanstack/react-table'
-import { HistoryIcon } from 'lucide-react'
 import { SortableHeader } from '@/components/shared/DataTable'
+import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { EstadoCitaBadge, ResultadoOpticaBadge } from '@/components/shared/StatusBadge'
-import { Button } from '@/components/ui/button'
-import { formatFecha, nombreCompleto } from '@/lib/format'
-import type { CitaDetalle, Cliente } from '@/types'
+import { type AccionesCita, MenuCita } from '@/features/citas/MenuCita'
+import { formatFecha, textoPaciente } from '@/lib/format'
+import type { CitaDetalle } from '@/types'
 
-export function citasColumns({ onHistorial }: { onHistorial: (c: Cliente) => void }): ColumnDef<CitaDetalle>[] {
+export function citasColumns(acciones: AccionesCita): ColumnDef<CitaDetalle>[] {
   return [
     {
       id: 'paciente',
-      accessorFn: (c) => `${nombreCompleto(c.cliente)} ${c.cliente.documento}`,
+      accessorFn: (c) => textoPaciente(c.cliente),
       header: ({ column }) => <SortableHeader column={column} title="Paciente" />,
-      cell: ({ row }) => (
-        <div className="min-w-40">
-          <div className="font-medium">{nombreCompleto(row.original.cliente)}</div>
-          <div className="font-mono text-xs text-muted-foreground">{row.original.cliente.documento}</div>
-        </div>
-      ),
+      cell: ({ row }) => <PacienteInfo cliente={row.original.cliente} className="min-w-52" />,
     },
     {
       id: 'fecha',
@@ -47,10 +42,8 @@ export function citasColumns({ onHistorial }: { onHistorial: (c: Cliente) => voi
       id: 'acciones',
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <div className="text-right">
-          <Button variant="outline" size="sm" onClick={() => onHistorial(row.original.cliente)}>
-            <HistoryIcon /> Historial
-          </Button>
+        <div className="flex justify-end">
+          <MenuCita cita={row.original} {...acciones} />
         </div>
       ),
     },

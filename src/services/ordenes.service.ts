@@ -1,28 +1,24 @@
-import { api, USE_MOCKS } from '@/services/http'
-import { commit, db, notFound, respond } from '@/services/mock-db'
-import type { EstadoOrden, OrdenDetalle, OrdenTrabajo } from '@/types'
-
-function detalle(o: OrdenTrabajo): OrdenDetalle {
-  return {
-    ...o,
-    cliente: db.clientes.find((c) => c.id === o.clienteId) ?? notFound('Cliente', o.clienteId),
-    receta: db.recetas.find((r) => r.id === o.recetaId),
-  }
-}
+import { citasService } from '@/services/citas.service'
+import { leerLocal, modificarLocal } from '@/services/local-db'
+import type { EstadoOrden, OrdenDetalle } from '@/types'
 
 export const ordenesService = {
-  /** GET /ordenes → la más reciente primero */
-  listar(): Promise<OrdenDetalle[]> {
-    if (!USE_MOCKS) return api.get('/ordenes')
-    return respond([...db.ordenes].sort((a, b) => b.id.localeCompare(a.id)).map(detalle))
+  /** Sin API todavía: órdenes guardadas en este navegador, la más reciente primero */
+  async listar(): Promise<OrdenDetalle[]> {
+    const citas = new Map((await citasService.listar()).map((c) => [c.id, c]))
+    return leerLocal()
+      .ordenes.flatMap((o) => {
+        const cita = citas.get(o.citaId)
+        return cita ? [{ ...o, cliente: cita.cliente, receta: cita.receta }] : []
+      })
+      .sort((a, b) => b.id.localeCompare(a.id))
   },
 
-  /** PATCH /ordenes/{id}/estado */
-  async cambiarEstado(id: string, estado: EstadoOrden): Promise<OrdenDetalle> {
-    if (!USE_MOCKS) return api.patch(`/ordenes/${id}/estado`, { estado })
-    const orden = db.ordenes.find((o) => o.id === id) ?? notFound('Orden', id)
-    orden.estado = estado
-    commit()
-    return respond(detalle(orden))
+  async cambiarEstado(id: string, estado: EstadoOrden): Promise<void> {
+    modificarLocal((db) => {
+      const orden = db.ordenes.find((o) => o.id === id)
+      if (!orden) throw new Error(`Orden ${id} no encontrada`)
+      orden.estado = estado
+    })
   },
 }

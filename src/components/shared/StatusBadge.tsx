@@ -17,6 +17,7 @@ const ESTADO_CITA: Record<EstadoCita, [string, keyof typeof tono]> = {
   control: ['Cita control', 'neutral'],
   alta: ['Alta médica', 'success'],
   finalizado: ['Finalizado', 'neutral'],
+  cancelada: ['Cancelada', 'danger'],
 }
 
 export function EstadoCitaBadge({ estado }: { estado: EstadoCita }) {

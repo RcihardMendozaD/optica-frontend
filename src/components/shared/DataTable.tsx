@@ -76,7 +76,7 @@ export function DataTable<TData, TValue>({
 
       <div className="overflow-hidden rounded-lg border">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader>
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id}>
                 {hg.headers.map((header) => (
@@ -142,9 +142,9 @@ export function SortableHeader<TData, TValue>({ column, title, className }: { co
   const sorted = column.getIsSorted()
   const Icon = sorted === 'asc' ? ArrowUpIcon : sorted === 'desc' ? ArrowDownIcon : ArrowUpDownIcon
   return (
-    <Button variant="ghost" size="sm" className={cn('-ml-2.5 h-8', className)} onClick={() => column.toggleSorting(sorted === 'asc')}>
+    <Button variant="ghost" size="sm" className={cn('-ml-2.5 h-8 text-xs font-medium', className)} onClick={() => column.toggleSorting(sorted === 'asc')}>
       {title}
-      <Icon className="size-3.5 text-muted-foreground" />
+      <Icon className="size-3.5" />
     </Button>
   )
 }

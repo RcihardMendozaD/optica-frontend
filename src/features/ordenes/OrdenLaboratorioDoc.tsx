@@ -1,4 +1,4 @@
-import { CLINICA, LumedPrintLogo } from '@/components/shared/LumedLogo'
+import { CLINICA, LumedLogo } from '@/components/shared/LumedLogo'
 import type { OrdenValues } from '@/features/ordenes/orden-schema'
 import { formatFecha, nombreCompleto, orDash } from '@/lib/format'
 import type { Cliente, Receta } from '@/types'
@@ -17,7 +17,7 @@ const td = 'border border-slate-300 px-2.5 py-2'
 export function OrdenLaboratorioDoc({ numero, fecha, cliente, receta, orden }: Props) {
   const ojo = (o: 'od' | 'oi') =>
     receta
-      ? `ESF ${orDash(receta[o].esfera)} | CIL ${orDash(receta[o].cilindro)} | EJE ${orDash(receta[o].eje)} | ADD ${orDash(receta[o].adicion)} | AV ${orDash(receta[o].agudezaVisual)}`
+      ? `ESF ${orDash(receta[o].esfera)} | CIL ${orDash(receta[o].cilindro)} | EJE ${orDash(receta[o].eje)} | AV ${orDash(receta[o].agudezaVisual)}`
       : '—'
 
   const filas: [string, string][] = [
@@ -33,7 +33,7 @@ export function OrdenLaboratorioDoc({ numero, fecha, cliente, receta, orden }: P
     <div className="w-[760px] bg-white p-7 font-sans text-xs text-slate-900">
       <div className="mb-5 flex items-center justify-between border-b-2 border-[#1e3a6e] pb-3">
         <div className="flex items-center gap-3">
-          <LumedPrintLogo width={130} />
+          <LumedLogo className="w-[150px]" />
           <div>
             <h1 className="text-base font-bold text-[#1e3a6e]">ÓPTICA · Orden de laboratorio</h1>
             <p className="text-[11px] text-slate-500">Para el fabricante · {CLINICA.direccion}</p>

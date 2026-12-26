@@ -1,6 +1,6 @@
 /**
- * Modelos del dominio. Están pensados para mapear 1:1 con los DTO de la futura
- * API REST en Spring Boot (ids como string, fechas ISO "yyyy-MM-dd").
+ * Modelos del dominio. Cliente, Cita y Sesion mapean 1:1 con los esquemas de
+ * optica-backend (ids como string, fechas ISO "yyyy-MM-dd").
  */
 
 export type Sexo = 'Masculino' | 'Femenino'
@@ -14,6 +14,8 @@ export interface Cliente {
   documento: string
   nombres: string
   apellidos: string
+  fechaNacimiento?: string
+  /** La calcula la API con la fecha de nacimiento */
   edad?: number
   sexo?: Sexo
   ocupacion?: string
@@ -28,7 +30,6 @@ export interface MedidaOjo {
   esfera: string
   cilindro: string
   eje: string
-  adicion: string
   /** Agudeza visual (Snellen), ej. 20/20 */
   agudezaVisual: string
 }
@@ -44,14 +45,22 @@ export interface Receta {
   distanciaPupilar: string
   intermedia?: string
   cerca?: string
+  /** Vacío en las refracciones anteriores a la lista de doctores */
+  doctorId?: string
+  /** Nombre del doctor al registrar la refracción */
   optometrista: string
   borrador: boolean
 }
 
+export type TipoLenteActual = 'Monofocal' | 'Bifocal' | 'Multifocal'
+
 /** Medida de las lunas que el paciente ya usa (no se imprime en la receta) */
 export interface Lensometria {
+  tipoLente?: TipoLenteActual
   od: { esfera: string; cilindro: string; eje: string }
   oi: { esfera: string; cilindro: string; eje: string }
+  intermedia?: string
+  cerca?: string
   observacion?: string
 }
 
@@ -63,8 +72,9 @@ export type EstadoCita =
   | 'control'
   | 'alta'
   | 'finalizado'
+  | 'cancelada'
 
-export type MotivoCita = 'Evaluación integral' | 'Medida de vista' | 'Control' | 'Emergencia'
+export type MotivoCita = 'Evaluación integral' | 'Medida de vista' | 'Control' | 'Emergencia' | 'Procedimiento' | 'Exámenes auxiliares'
 
 export type ResultadoOptica = 'COMPRO' | 'NO_COMPRO'
 
@@ -75,7 +85,6 @@ export interface Cita {
   hora: string
   motivo: MotivoCita
   estado: EstadoCita
-  recetaId?: string
   lensometria?: Lensometria
   medicamentos?: MedicamentoRecetado[]
   resultadoOptica?: ResultadoOptica
@@ -137,15 +146,18 @@ export type MetodoPago = 'Efectivo' | 'Tarjeta' | 'Yape / Plin' | 'Transferencia
 
 export interface ItemVenta {
   productoId: string
+  codigo: string
   descripcion: string
   cantidad: number
   precioUnitario: number
 }
 
+/** Venta de Óptica: una por cita */
 export interface Venta {
   id: string
+  citaId: string
   clienteId: string
-  ordenId?: string
+  cliente: Pick<Cliente, 'id' | 'documento' | 'nombres' | 'apellidos'>
   fecha: string
   items: ItemVenta[]
   total: number
@@ -161,10 +173,28 @@ export interface PersonaReniec {
   direccion?: string
 }
 
+export interface Doctor {
+  id: string
+  /** También es su usuario para iniciar sesión */
+  dni: string
+  nombres: string
+  apellidos: string
+  especialidad: string
+  /** Imagen en data URL */
+  firma?: string
+  estado: 'Activo' | 'Inactivo'
+  fechaCreacion: string
+}
+
 export interface Usuario {
   usuario: string
   nombre: string
   rol: string
+}
+
+/** Respuesta de POST /auth/login */
+export interface Sesion extends Usuario {
+  token: string
 }
 
 /** Cita con sus relaciones resueltas (lo que devolvería un endpoint de detalle) */
@@ -176,10 +206,6 @@ export interface CitaDetalle extends Cita {
 export interface OrdenDetalle extends OrdenTrabajo {
   cliente: Cliente
   receta?: Receta
-}
-
-export interface VentaDetalle extends Venta {
-  cliente: Cliente
 }
 
 export interface RecetaDetalle extends Receta {

@@ -1,7 +1,7 @@
 # LUMED · Frontend de gestión oftalmológica
 
 Frontend del sistema de gestión de LUMED Centro Médico (óptica y oftalmología).
-Por ahora funciona solo con **datos de prueba**; la capa de servicios está lista para conectarse a una API REST en Spring Boot.
+Los datos se guardan con la API de **optica-backend** (FastAPI + Neon). Solo los medicamentos recetados y las órdenes de laboratorio siguen en el navegador (ver [Conexión con el backend](#conexión-con-el-backend)).
 
 **Stack:** Vite · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · React Router · react-hook-form + zod · TanStack Table · lucide-react
 
@@ -13,7 +13,8 @@ cp .env.example .env.local   # opcional: token de Factiliza para consultar DNI
 npm run dev                  # http://localhost:5173
 ```
 
-Acceso de prueba: **lumed / lumed2026** (el login tiene un botón "Autocompletar").
+Necesita optica-backend encendido en `http://localhost:8000`. Se entra con un usuario de su base de datos.
+El backend solo acepta los orígenes de su variable `CORS_ORIGINS` (en local, `http://localhost:5173`).
 
 | Comando           | Qué hace                                         |
 | ----------------- | ------------------------------------------------ |
@@ -28,8 +29,9 @@ Flujo de atención del paciente (igual que el HTML original):
 
 | Ruta            | Módulo        | Qué hace |
 | --------------- | ------------- | -------- |
-| `/admision`     | Admisión      | Registra paciente y cita (busca el DNI en los pacientes y luego en RENIEC). La cita entra a la cola de Optometría. |
-| `/optometria`   | Optometría    | Cola de hoy / próximas, lensometría, refracción subjetiva, ficha refractiva A5. Deriva a Oftalmología u Óptica. |
+| `/registro-cliente` | Registro de cliente | Registra al cliente (busca el DNI en los clientes y luego en RENIEC). Si ya existe, sus correcciones se guardan al generar la cita. |
+| `/admision`     | Admisión      | Busca a un cliente registrado y genera su cita, que entra a la cola de Optometría. |
+| `/optometria`   | Optometría    | Pacientes en este paso, lensometría, refracción subjetiva, ficha refractiva A5. Deriva a Oftalmología u Óptica. |
 | `/oftalmologia` | Oftalmología  | Historia clínica **volátil** (no se guarda): anamnesis, examen físico, PIO, CIE-10, plan, CPMS, firma. Imprime HC, receta y solicitud (A4). |
 | `/optica`       | Óptica        | Receta importada, orden de laboratorio (A4), "compró / no compró". Si compra, se crea la orden de trabajo. |
 
@@ -44,43 +46,49 @@ src/
   components/shared/   DataTable, PrintDialog, PatientQueue, RefraccionTable, campos de formulario…
   features/            un módulo por carpeta: auth, citas, clientes, recetas, oftalmologia, ordenes, ventas, inventario
   pages/               una página por ruta
-  services/            capa de datos (hoy mocks, mañana API REST)
-  lib/                 utils, formato, navegación y mock-data.ts
+  services/            capa de datos (API, y local-db.ts para lo que aún no tiene API)
+  lib/                 utils, formato, navegación
   types/               Cliente, Receta, Producto, Venta, OrdenTrabajo, Cita…
   routes.tsx           rutas (carga diferida por página)
 ```
 
-## Conectar el backend (Spring Boot)
+## Conexión con el backend
 
-Cada servicio de `src/services/` tiene dos ramas: mock y REST. Para usar la API real:
-
-```bash
-# .env.local
-VITE_USE_MOCKS=false
-VITE_API_URL=http://localhost:8080/api
-```
-
-Endpoints que esperan los servicios:
+La dirección de la API es `VITE_API_URL` (por defecto `http://localhost:8000/api`). El token del login viaja en
+`Authorization: Bearer`; si vence, la app vuelve al login.
 
 | Método | Endpoint | Servicio |
 | ------ | -------- | -------- |
 | POST  | `/auth/login` | `authService.login` |
 | GET   | `/clientes`, `/clientes/{id}`, `/clientes?documento=` | `clientesService` |
+| POST  | `/clientes` | `clientesService.registrar` |
 | GET   | `/clientes/{id}/historial` | `citasService.historial` |
-| GET   | `/citas`, `/citas?estado=`, `/citas/{id}` | `citasService` |
-| POST  | `/admision` | `citasService.registrarAdmision` |
+| GET   | `/citas`, `/citas?estado=` | `citasService` |
+| POST  | `/citas` | `citasService.crear` |
+| PUT   | `/citas/{id}` | `citasService.editar` |
+| POST  | `/citas/{id}/cancelar` | `citasService.cancelar` |
+| POST  | `/admision` | `citasService.crearActualizandoCliente` |
 | PUT   | `/citas/{id}/optometria` | `citasService.guardarOptometria` |
+| POST  | `/citas/{id}/venta` | `citasService.vender` |
+| POST  | `/citas/{id}/no-compro` | `citasService.finalizarSinCompra` |
+| GET   | `/ventas` | `ventasService.listar` |
+| GET, POST, PUT, DELETE | `/inventario`, `/inventario/{id}` | `inventarioService` |
+| GET   | `/doctores?estado=` | `doctoresService` |
 | PATCH | `/citas/{id}/estado` | `citasService.cambiarEstado` |
-| POST  | `/citas/{id}/optica` | `citasService.finalizarOptica` |
-| GET   | `/recetas`, `/productos`, `/ordenes`, `/ventas` | listados |
-| PATCH | `/ordenes/{id}/estado` | `ordenesService.cambiarEstado` |
 
-Los tipos de `src/types` describen los DTO esperados (ids `string`, fechas `yyyy-MM-dd`).
+Sin API todavía:
 
-En modo mock los cambios se guardan en `localStorage`. Para volver a los datos iniciales: menú de usuario (abajo en la barra lateral) → **Restablecer datos de prueba**.
+| Datos | Dónde están |
+| ----- | ----------- |
+| Medicamentos recetados, órdenes de laboratorio | `localStorage` de cada navegador (`src/services/local-db.ts`): **no se ven desde otro equipo** |
 
 ## Consulta de DNI (Factiliza)
 
 La consulta pasa por el proxy de Vite (`/api/factiliza`), que añade el token `FACTILIZA_TOKEN` de `.env.local`, así el token no llega al navegador.
-Si la API no responde, se usan datos de prueba locales (DNI `45871234` y `71234567`).
-**Ojo:** ese proxy solo existe con `npm run dev`. En producción, la consulta debe hacerla el backend.
+Si no responde, los datos se completan a mano.
+En producción hace lo mismo la función `api/dni.ts` de Vercel, con `FACTILIZA_TOKEN` en las variables del proyecto.
+
+## Publicación
+
+Vercel: `npx vercel deploy --prod`. Necesita `VITE_API_URL` y `FACTILIZA_TOKEN` en las variables del proyecto.
+`api/despertar.ts` corre a diario a las 18:00 (hora de Perú) para que el backend envíe los recordatorios de citas.

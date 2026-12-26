@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { onDataChange } from '@/services/http'
+import { toast } from 'sonner'
+import { ApiError, onDataChange } from '@/services/http'
 
 interface QueryState<T> {
   data: T | undefined
@@ -13,7 +14,7 @@ interface QueryState<T> {
  * avisa de un cambio. Si más adelante se adopta TanStack Query, basta con
  * reemplazar este hook manteniendo la misma firma.
  */
-export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[] = []): QueryState<T> {
+export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[] = [], cadaMs?: number): QueryState<T> {
   const [data, setData] = useState<T>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
@@ -27,6 +28,13 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[] = []): Qu
 
   useEffect(() => onDataChange(refetch), [refetch])
 
+  // Trae los cambios hechos desde otros equipos
+  useEffect(() => {
+    if (!cadaMs) return
+    const id = setInterval(refetch, cadaMs)
+    return () => clearInterval(id)
+  }, [cadaMs, refetch])
+
   useEffect(() => {
     let vigente = true
     setLoading(true)
@@ -37,7 +45,13 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[] = []): Qu
         setData(res)
         setError(null)
       })
-      .catch((err: unknown) => vigente && setError(err instanceof Error ? err : new Error(String(err))))
+      .catch((err: unknown) => {
+        if (!vigente) return
+        const e = err instanceof Error ? err : new Error(String(err))
+        setError(e)
+        // Mismo id: si fallan varias consultas se ve un solo aviso. El 401 ya lo avisa http.ts
+        if (!(e instanceof ApiError && e.status === 401)) toast.error(e.message, { id: 'error-carga' })
+      })
       .finally(() => vigente && setLoading(false))
     return () => {
       vigente = false

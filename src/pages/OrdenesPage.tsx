@@ -33,7 +33,7 @@ export function OrdenesPage() {
 
   return (
     <>
-      <PageHeader title="Órdenes de trabajo" description="Pedidos enviados al laboratorio. Se generan al finalizar una venta en Óptica." />
+      <PageHeader title="Órdenes de trabajo" description="Pedidos enviados al laboratorio. Se generan al vender lunas en Óptica." />
       <Card>
         <CardContent>
           <DataTable columns={columns} data={data ?? []} loading={loading} searchPlaceholder="Buscar por orden o paciente…" />
