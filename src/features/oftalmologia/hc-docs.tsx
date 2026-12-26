@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CLINICA, LumedPrintLogo } from '@/components/shared/LumedLogo'
+import { CLINICA, LumedLogo } from '@/components/shared/LumedLogo'
 import { ESTRUCTURAS, FONDO_DE_OJO } from '@/features/oftalmologia/catalogos'
 import { type HistoriaClinicaValues, resumenHallazgo } from '@/features/oftalmologia/hc-schema'
 import { formatFecha, orDash } from '@/lib/format'
@@ -18,7 +18,7 @@ function Hoja({ titulo, fecha, extra, children }: { titulo: string; fecha: strin
     <div className="w-[794px] bg-white p-7 font-sans text-xs leading-relaxed text-slate-900">
       <div className="mb-4 flex items-center justify-between border-b-[3px] border-[#1e3a6e] pb-3">
         <div className="flex items-center gap-3">
-          <LumedPrintLogo />
+          <LumedLogo className="w-[160px]" />
           <div>
             <h1 className="text-[17px] font-bold text-[#1e3a6e]">{titulo}</h1>
             <p className="text-[11px] text-slate-600">
@@ -85,7 +85,7 @@ function Paciente({ v }: { v: HistoriaClinicaValues }) {
 
 export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; firma: string | null }) {
   const filaOjo = (ojo: MedidaOjo) =>
-    (['esfera', 'cilindro', 'eje', 'adicion', 'agudezaVisual'] as const).map((k) => (
+    (['esfera', 'cilindro', 'eje', 'agudezaVisual'] as const).map((k) => (
       <td key={k} className={`${td} text-center`}>
         {orDash(ojo[k])}
       </td>
@@ -107,7 +107,7 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
         <thead>
           <tr className="bg-slate-100">
             <th colSpan={2} className={td}>Distancia</th>
-            {['Esfera', 'Cilindro', 'Eje', 'Adición', 'AV · Snellen', 'DIP · mm'].map((h) => <th key={h} className={td}>{h}</th>)}
+            {['Esfera', 'Cilindro', 'Eje', 'AV · Snellen', 'DIP · mm'].map((h) => <th key={h} className={td}>{h}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -123,11 +123,11 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           </tr>
           <tr>
             <td colSpan={2} className={`${td} font-bold`}>Intermedia</td>
-            <td colSpan={6} className={td}>{orDash(v.rx.intermedia)}</td>
+            <td colSpan={5} className={td}>{orDash(v.rx.intermedia)}</td>
           </tr>
           <tr>
             <td colSpan={2} className={`${td} font-bold`}>Cerca</td>
-            <td colSpan={6} className={td}>{orDash(v.rx.cerca)}</td>
+            <td colSpan={5} className={td}>{orDash(v.rx.cerca)}</td>
           </tr>
         </tbody>
       </table>

@@ -4,7 +4,7 @@ import {
   FileTextIcon,
   GlassesIcon,
   IdCardIcon,
-  type LucideIcon,
+  Loader2Icon,
   MessageSquareTextIcon,
   PillIcon,
   PlusCircleIcon,
@@ -14,23 +14,23 @@ import {
   StethoscopeIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFieldArray, useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
+import { CabeceraPaciente } from '@/components/shared/CabeceraPaciente'
 import { SelectField, TextareaField, TextField } from '@/components/shared/form-fields'
 import { PrintDialog } from '@/components/shared/PrintDialog'
 import { RefraccionTable } from '@/components/shared/RefraccionTable'
+import { Seccion } from '@/components/shared/Seccion'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
 import { CIE10, CPMS } from '@/features/oftalmologia/catalogos'
 import { ExamenFisico } from '@/features/oftalmologia/ExamenFisico'
 import { HistoriaClinicaDoc, RecetaMedicaDoc, SolicitudProcedimientosDoc } from '@/features/oftalmologia/hc-docs'
 import { type HistoriaClinicaValues, hcInicial } from '@/features/oftalmologia/hc-schema'
 import { SignaturePad, type SignaturePadHandle } from '@/features/oftalmologia/SignaturePad'
-import { formatFecha } from '@/lib/format'
 import { citasService } from '@/services/citas.service'
 import type { CitaDetalle, EstadoCita } from '@/types'
 
@@ -42,18 +42,6 @@ const DESTINOS: { estado: EstadoCita; label: string; variant: 'default' | 'secon
   { estado: 'control', label: 'Cita control', variant: 'outline' },
   { estado: 'alta', label: 'Alta', variant: 'outline' },
 ]
-
-function Seccion({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center gap-2.5 rounded-r-md border-l-4 border-primary bg-accent/60 px-3 py-2">
-        <Icon className="size-4 text-primary" />
-        <h3 className="text-sm font-semibold tracking-wide uppercase">{title}</h3>
-      </div>
-      {children}
-    </section>
-  )
-}
 
 function ListaNumerada({
   form,
@@ -145,54 +133,24 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
         </AlertDescription>
       </Alert>
 
-      <Card className="py-3">
-        <CardContent className="flex flex-wrap items-center justify-between gap-2 px-3">
-          <span className="px-1 text-sm font-medium text-muted-foreground">Impresión (A4)</span>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => abrirDocumento('receta')}>
-              <PillIcon /> Receta médica
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => abrirDocumento('procedimientos')}>
-              <FileTextIcon /> Solicitud de procedimiento
-            </Button>
-            <Button type="button" size="sm" onClick={() => abrirDocumento('hc')}>
-              <PrinterIcon /> Historia clínica
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       <form onSubmit={(e) => e.preventDefault()}>
-        <Card className="gap-0 overflow-hidden py-0">
-          <div className="flex flex-wrap items-center justify-between gap-4 bg-primary px-6 py-5 text-primary-foreground">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight">Historia clínica oftalmológica</h2>
-              <p className="text-sm opacity-80">
-                {cita.cliente.nombres} {cita.cliente.apellidos} · Cita del {formatFecha(cita.fecha)}
-              </p>
-            </div>
-            <div className="rounded-md border border-white/20 bg-white/10 px-3 py-2">
-              <label htmlFor="fecha-atencion" className="block text-[10px] font-semibold tracking-wider uppercase opacity-80">
-                Fecha de atención
-              </label>
-              <input id="fecha-atencion" type="date" className="bg-transparent text-sm font-semibold [color-scheme:dark] focus:outline-none" {...form.register('fechaAtencion')} />
-            </div>
-          </div>
-
-          <CardContent className="space-y-8 p-4 sm:p-6">
-            <Seccion icon={IdCardIcon} title="Datos de filiación (precargados)">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CabeceraPaciente cita={cita} />
+          <CardContent className="space-y-8">
+            <Seccion icon={IdCardIcon} titulo="Datos de filiación (precargados)">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <TextField form={form} name="paciente.nombre" label="Apellidos y nombres" className="sm:col-span-2" />
                 <TextField form={form} name="paciente.documento" label="DNI / documento" />
                 <TextField form={form} name="paciente.numeroHistoria" label="N° historia clínica" />
                 <TextField form={form} name="paciente.edad" label="Edad" />
                 <SelectField form={form} name="paciente.sexo" label="Sexo" options={['Masculino', 'Femenino']} />
-                <TextField form={form} name="paciente.telefono" label="Teléfono / celular" />
-                <TextField form={form} name="paciente.ocupacion" label="Ocupación" />
+                <TextField form={form} name="paciente.telefono" label="Teléfono / celular" className="xl:col-span-2" />
+                <TextField form={form} name="paciente.ocupacion" label="Ocupación" className="xl:col-span-2" />
+                <TextField form={form} name="fechaAtencion" label="Fecha de atención" type="date" className="xl:col-span-2" />
               </div>
             </Seccion>
 
-            <Seccion icon={GlassesIcon} title="Refracción subjetiva (precargada de Optometría)">
+            <Seccion icon={GlassesIcon} titulo="Refracción subjetiva (precargada de Optometría)">
               <RefraccionTable
                 renderOjo={(ojo, campo) => (
                   <Input
@@ -207,7 +165,7 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
               />
             </Seccion>
 
-            <Seccion icon={MessageSquareTextIcon} title="I. Anamnesis">
+            <Seccion icon={MessageSquareTextIcon} titulo="I. Anamnesis">
               <div className="grid gap-4 md:grid-cols-2">
                 <TextareaField
                   form={form}
@@ -230,11 +188,11 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
               </div>
             </Seccion>
 
-            <Seccion icon={EyeIcon} title="II. Examen físico oftalmológico">
+            <Seccion icon={EyeIcon} titulo="II. Examen físico oftalmológico">
               <ExamenFisico form={form} />
             </Seccion>
 
-            <Seccion icon={StethoscopeIcon} title="III. Diagnósticos (CIE-10)">
+            <Seccion icon={StethoscopeIcon} titulo="III. Diagnósticos (CIE-10)">
               <datalist id="cie10-desc">
                 {CIE10.map((d) => <option key={d.codigo} value={d.descripcion} />)}
               </datalist>
@@ -266,7 +224,7 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
               </Button>
             </Seccion>
 
-            <Seccion icon={ClipboardListIcon} title="IV. Plan de trabajo">
+            <Seccion icon={ClipboardListIcon} titulo="IV. Plan de trabajo">
               <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
                 <h4 className="flex items-center gap-2 text-sm font-semibold">
                   <PillIcon className="size-4 text-primary" /> a) Indicaciones médicas
@@ -284,26 +242,37 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
               </div>
             </Seccion>
 
-            <Seccion icon={SignatureIcon} title="V. Firma del profesional">
+            <Seccion icon={SignatureIcon} titulo="V. Firma del profesional">
               <SignaturePad ref={firmaRef} />
             </Seccion>
 
-            <Separator />
-
-            <div className="space-y-3">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <ShieldAlertIcon className="size-4 text-warning" />
-                Elige el destino del paciente (borra esta evaluación clínica de la memoria):
-              </p>
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {DESTINOS.map((d) => (
-                  <Button key={d.estado} type="button" size="lg" variant={d.variant} disabled={!!derivando} onClick={() => derivar(d.estado)}>
-                    {d.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
           </CardContent>
+
+          <CardFooter className="flex-col items-stretch gap-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Button type="button" variant="outline" onClick={() => abrirDocumento('hc')}>
+                <PrinterIcon /> Historia clínica (A4)
+              </Button>
+              <Button type="button" variant="outline" onClick={() => abrirDocumento('receta')}>
+                <PillIcon /> Receta médica (A4)
+              </Button>
+              <Button type="button" variant="outline" onClick={() => abrirDocumento('procedimientos')}>
+                <FileTextIcon /> Procedimientos (A4)
+              </Button>
+            </div>
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <ShieldAlertIcon className="size-4 shrink-0 text-warning" />
+              Elige el destino del paciente (borra esta evaluación clínica de la memoria):
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {DESTINOS.map((d) => (
+                <Button key={d.estado} type="button" size="lg" variant={d.variant} disabled={!!derivando} onClick={() => derivar(d.estado)}>
+                  {derivando === d.estado && <Loader2Icon className="animate-spin" />}
+                  {d.label}
+                </Button>
+              ))}
+            </div>
+          </CardFooter>
         </Card>
       </form>
 

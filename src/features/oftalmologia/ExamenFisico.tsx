@@ -115,7 +115,7 @@ export function ExamenFisico({ form }: { form: UseFormReturn<HistoriaClinicaValu
         <h4 className="text-sm font-semibold">10. Fondo de ojo</h4>
         {FONDO_DE_OJO.map((e) => (
           <div key={e.id} className="space-y-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{e.label}</div>
+            <div className="text-xs font-semibold text-muted-foreground">{e.label}</div>
             <Estructura form={form} estructura={e} />
           </div>
         ))}

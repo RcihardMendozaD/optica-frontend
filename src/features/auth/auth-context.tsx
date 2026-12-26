@@ -1,5 +1,6 @@
-import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authService } from '@/services/auth.service'
+import { guardarSesion, leerSesion, onSesionChange } from '@/services/sesion'
 import type { Usuario } from '@/types'
 
 interface AuthContextValue {
@@ -9,30 +10,15 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
-const SESSION_KEY = 'lumed_session'
-
-function leerSesion(): Usuario | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
-    return raw ? (JSON.parse(raw) as Usuario) : null
-  } catch {
-    return null
-  }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(leerSesion)
 
-  const login = useCallback(async (u: string, clave: string) => {
-    const res = await authService.login(u, clave)
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(res))
-    setUsuario(res)
-  }, [])
+  // También cambia desde http.ts, cuando la API rechaza el token
+  useEffect(() => onSesionChange(setUsuario), [])
 
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY)
-    setUsuario(null)
-  }, [])
+  const login = useCallback(async (u: string, clave: string) => guardarSesion(await authService.login(u, clave)), [])
+  const logout = useCallback(() => guardarSesion(null), [])
 
   const value = useMemo(() => ({ usuario, login, logout }), [usuario, login, logout])
   return <AuthContext value={value}>{children}</AuthContext>

@@ -19,7 +19,7 @@ export function VentasPage() {
 
   return (
     <>
-      <PageHeader title="Ventas" description="Comprobantes de venta de la óptica." />
+      <PageHeader title="Ventas" description="Se registran al finalizar una compra en Óptica." />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {kpis.map((k) => (
           <Card key={k.label} className="gap-1">
@@ -32,7 +32,7 @@ export function VentasPage() {
       </div>
       <Card>
         <CardContent>
-          <DataTable columns={ventasColumns} data={ventas} loading={loading} searchPlaceholder="Buscar por cliente o producto…" />
+          <DataTable columns={ventasColumns} data={ventas} loading={loading} searchPlaceholder="Buscar por paciente o producto…" />
         </CardContent>
       </Card>
     </>

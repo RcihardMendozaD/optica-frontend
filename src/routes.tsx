@@ -16,12 +16,14 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/admision" replace /> },
       // Flujo de atención (HTML original)
+      { path: 'registro-cliente', ...page(() => import('@/pages/RegistroClientePage'), 'RegistroClientePage') },
       { path: 'admision', ...page(() => import('@/pages/AdmisionPage'), 'AdmisionPage') },
       { path: 'optometria', ...page(() => import('@/pages/OptometriaPage'), 'OptometriaPage') },
       { path: 'oftalmologia', ...page(() => import('@/pages/OftalmologiaPage'), 'OftalmologiaPage') },
       { path: 'optica', ...page(() => import('@/pages/OpticaPage'), 'OpticaPage') },
       // Gestión
       { path: 'clientes', ...page(() => import('@/pages/ClientesPage'), 'ClientesPage') },
+      { path: 'clientes/:id', ...page(() => import('@/pages/HistoriaClientePage'), 'HistoriaClientePage') },
       { path: 'citas', ...page(() => import('@/pages/CitasPage'), 'CitasPage') },
       { path: 'recetas', ...page(() => import('@/pages/RecetasPage'), 'RecetasPage') },
       { path: 'ordenes', ...page(() => import('@/pages/OrdenesPage'), 'OrdenesPage') },

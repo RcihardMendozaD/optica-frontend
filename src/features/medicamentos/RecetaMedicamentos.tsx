@@ -1,8 +1,8 @@
-import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { PencilIcon, PillIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Seccion } from '@/components/shared/Seccion'
 import { Button } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MedicamentoAutocomplete } from '@/features/medicamentos/MedicamentoAutocomplete'
@@ -44,16 +44,17 @@ export function RecetaMedicamentos({ value, onChange, mostrarErrores, soloLectur
     onChange(value.map((x) => (x.productoId === id ? { ...x, periodoHoras: texto === '' ? null : Number(texto) } : x)))
 
   return (
-    <div className="space-y-3">
+    <Seccion titulo="Receta de medicamentos" icon={PillIcon}>
       {!soloLectura && (
-        <Field>
-          <FieldLabel htmlFor="buscar-medicamento">Receta de medicamentos</FieldLabel>
-          <MedicamentoAutocomplete id="buscar-medicamento" placeholder="Escribe el nombre del medicamento…" onSelect={agregar} />
-        </Field>
+        <MedicamentoAutocomplete
+          id="buscar-medicamento"
+          ariaLabel="Receta de medicamentos"
+          placeholder="Escribe el nombre del medicamento…"
+          onSelect={agregar}
+        />
       )}
-      {soloLectura && <p className="text-sm font-medium">Receta de medicamentos</p>}
 
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -142,6 +143,6 @@ export function RecetaMedicamentos({ value, onChange, mostrarErrores, soloLectur
           </TableBody>
         </Table>
       </div>
-    </div>
+    </Seccion>
   )
 }

@@ -1,14 +1,16 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { SortableHeader } from '@/components/shared/DataTable'
+import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { Badge } from '@/components/ui/badge'
-import { formatFecha, formatMoneda, nombreCompleto } from '@/lib/format'
-import type { VentaDetalle } from '@/types'
+import { formatFecha, formatMoneda, textoPaciente } from '@/lib/format'
+import type { Venta } from '@/types'
 
-export const ventasColumns: ColumnDef<VentaDetalle>[] = [
+export const ventasColumns: ColumnDef<Venta>[] = [
   {
-    accessorKey: 'id',
+    id: 'numero',
+    accessorFn: (v) => `VEN-${v.id.padStart(4, '0')}`,
     header: ({ column }) => <SortableHeader column={column} title="Venta" />,
-    cell: ({ row }) => <span className="font-mono text-sm">{row.original.id}</span>,
+    cell: ({ getValue }) => <span className="font-mono text-sm">{getValue<string>()}</span>,
   },
   {
     accessorKey: 'fecha',
@@ -17,9 +19,9 @@ export const ventasColumns: ColumnDef<VentaDetalle>[] = [
   },
   {
     id: 'cliente',
-    accessorFn: (v) => nombreCompleto(v.cliente),
-    header: ({ column }) => <SortableHeader column={column} title="Cliente" />,
-    cell: ({ getValue }) => <span className="font-medium">{getValue<string>()}</span>,
+    accessorFn: (v) => textoPaciente(v.cliente),
+    header: ({ column }) => <SortableHeader column={column} title="Paciente" />,
+    cell: ({ row }) => <PacienteInfo cliente={row.original.cliente} className="min-w-52" />,
   },
   {
     id: 'detalle',
@@ -34,11 +36,6 @@ export const ventasColumns: ColumnDef<VentaDetalle>[] = [
         ))}
       </ul>
     ),
-  },
-  {
-    accessorKey: 'ordenId',
-    header: 'Orden',
-    cell: ({ row }) => (row.original.ordenId ? <span className="font-mono text-xs">{row.original.ordenId}</span> : '—'),
   },
   { accessorKey: 'metodoPago', header: 'Pago', cell: ({ row }) => <Badge variant="outline">{row.original.metodoPago}</Badge> },
   {

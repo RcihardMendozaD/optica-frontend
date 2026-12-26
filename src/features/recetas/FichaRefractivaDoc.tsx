@@ -1,5 +1,5 @@
-import { CLINICA, LumedPrintLogo } from '@/components/shared/LumedLogo'
-import { formatFecha, orDash } from '@/lib/format'
+import { CLINICA, LumedLogo } from '@/components/shared/LumedLogo'
+import { formatEdad, formatFecha, orDash } from '@/lib/format'
 import type { Cliente, MedidaOjo } from '@/types'
 
 interface FichaRefractivaDocProps {
@@ -25,14 +25,13 @@ export function FichaRefractivaDoc({ cliente, fecha, receta }: FichaRefractivaDo
     ['Esfera', 'esfera'],
     ['Cilindro', 'cilindro'],
     ['Eje', 'eje'],
-    ['Adición', 'adicion'],
     ['AV · Snellen', 'agudezaVisual'],
   ]
 
   return (
     <div className="w-[740px] bg-white px-7 py-5 font-sans text-[12.5px] text-slate-900">
       <div className="mb-3 flex flex-col items-center">
-        <LumedPrintLogo width={190} />
+        <LumedLogo className="w-[170px]" />
         {receta.borrador && <div className="mt-0.5 text-[11px] font-extrabold tracking-[0.12em]">BORRADOR</div>}
         <div className="mt-0.5 text-[11.5px] text-slate-600">
           {CLINICA.direccion} / Contacto: {CLINICA.contacto}
@@ -46,7 +45,7 @@ export function FichaRefractivaDoc({ cliente, fecha, receta }: FichaRefractivaDo
         </div>
         <div className="flex justify-between gap-3">
           <span><strong>Documento:</strong> {cliente.documento}</span>
-          <span><strong>Edad:</strong> {cliente.edad ? `${cliente.edad} años` : '—'}</span>
+          <span><strong>Edad:</strong> {formatEdad(cliente.edad)}</span>
           <span><strong>Fecha:</strong> {formatFecha(fecha)}</span>
         </div>
       </div>

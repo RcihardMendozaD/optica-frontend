@@ -1,4 +1,5 @@
 import { ESTRUCTURAS, FONDO_DE_OJO } from '@/features/oftalmologia/catalogos'
+import { formatEdad } from '@/lib/format'
 import type { CitaDetalle, MedidaOjo } from '@/types'
 
 /**
@@ -45,7 +46,7 @@ export interface HistoriaClinicaValues {
 
 export const hallazgoNormal = (): HallazgoOjo => ({ normal: true, hallazgos: [], otros: '' })
 
-const ojoVacio: MedidaOjo = { esfera: '', cilindro: '', eje: '', adicion: '', agudezaVisual: '' }
+const ojoVacio: MedidaOjo = { esfera: '', cilindro: '', eje: '', agudezaVisual: '' }
 
 export function hcInicial(cita: CitaDetalle): HistoriaClinicaValues {
   const { cliente: c, receta: r } = cita
@@ -60,7 +61,7 @@ export function hcInicial(cita: CitaDetalle): HistoriaClinicaValues {
       nombre: c.apellidos ? `${c.apellidos}, ${c.nombres}` : c.nombres,
       documento: c.documento,
       numeroHistoria: c.numeroHistoria,
-      edad: c.edad ? `${c.edad} años` : '',
+      edad: c.edad === undefined ? '' : formatEdad(c.edad),
       sexo: c.sexo ?? '',
       telefono: c.telefono,
       ocupacion: c.ocupacion ?? '',

@@ -1,15 +1,11 @@
-/**
- * Cliente HTTP para la futura API REST (Spring Boot).
- *
- * Mientras VITE_USE_MOCKS no sea "false", los servicios responden con datos
- * de prueba (src/services/mock-db.ts). Para conectar el backend:
- *   VITE_USE_MOCKS=false
- *   VITE_API_URL=http://localhost:8080/api
- */
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api'
+import { toast } from 'sonner'
+import { guardarSesion, leerSesion } from '@/services/sesion'
+
+/** Cliente HTTP de optica-backend (FastAPI). */
+export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/+$/, '')
 
 export class ApiError extends Error {
+  /** Código HTTP; 0 si no hubo respuesta del servidor */
   readonly status: number
   constructor(status: number, message: string) {
     super(message)
@@ -18,11 +14,27 @@ export class ApiError extends Error {
 }
 
 export async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...init.headers },
-  })
+  const token = leerSesion()?.token
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...init.headers,
+      },
+    })
+  } catch {
+    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa que la API esté encendida.')
+  }
   if (!res.ok) {
+    // Token vencido o usuario desactivado: se cierra la sesión (una sola vez, aunque fallen varias peticiones)
+    if (res.status === 401 && token && leerSesion()?.token === token) {
+      guardarSesion(null)
+      toast.error('Tu sesión venció. Inicia sesión de nuevo.')
+    }
     const body = (await res.json().catch(() => null)) as { message?: string } | null
     throw new ApiError(res.status, body?.message ?? `Error ${res.status} en ${path}`)
   }
@@ -33,6 +45,7 @@ export const api = {
   get: <T>(path: string) => http<T>(path),
   post: <T>(path: string, body: unknown) => http<T>(path, { method: 'POST', body: JSON.stringify(body) }),
   put: <T>(path: string, body: unknown) => http<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
+  delete: (path: string) => http<void>(path, { method: 'DELETE' }),
   patch: <T>(path: string, body: unknown) => http<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
 }
 

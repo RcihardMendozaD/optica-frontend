@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
-import { MoreHorizontalIcon, PrinterIcon } from 'lucide-react'
+import { EllipsisVerticalIcon, PrinterIcon } from 'lucide-react'
 import { SortableHeader } from '@/components/shared/DataTable'
+import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { ESTADO_ORDEN, EstadoOrdenBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatFecha, nombreCompleto } from '@/lib/format'
+import { formatFecha, textoPaciente } from '@/lib/format'
 import type { EstadoOrden, OrdenDetalle } from '@/types'
 
 interface Acciones {
@@ -30,9 +31,9 @@ export function ordenesColumns({ onCambiarEstado, onImprimir }: Acciones): Colum
     },
     {
       id: 'paciente',
-      accessorFn: (o) => nombreCompleto(o.cliente),
+      accessorFn: (o) => textoPaciente(o.cliente),
       header: ({ column }) => <SortableHeader column={column} title="Paciente" />,
-      cell: ({ getValue }) => <span className="font-medium">{getValue<string>()}</span>,
+      cell: ({ row }) => <PacienteInfo cliente={row.original.cliente} className="min-w-52" />,
     },
     {
       accessorKey: 'fecha',
@@ -68,11 +69,11 @@ export function ordenesColumns({ onCambiarEstado, onImprimir }: Acciones): Colum
       id: 'acciones',
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <div className="text-right">
+        <div className="flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Acciones de la orden ${row.original.id}`}>
-                <MoreHorizontalIcon />
+              <Button variant="ghost" size="icon" aria-label={`Acciones de la orden ${row.original.id}`}>
+                <EllipsisVerticalIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

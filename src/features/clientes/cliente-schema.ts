@@ -1,11 +1,5 @@
 import { z } from 'zod'
-
-export const MOTIVOS = [
-  { value: 'Evaluación integral', label: 'Evaluación oftalmológica integral' },
-  { value: 'Medida de vista', label: 'Medida de vista / Refracción' },
-  { value: 'Control', label: 'Cita de control' },
-  { value: 'Emergencia', label: 'Emergencia ocular' },
-] as const
+import { hoy } from '@/lib/format'
 
 export const TIPOS_DOCUMENTO = [
   { value: 'DNI', label: 'DNI' },
@@ -13,16 +7,15 @@ export const TIPOS_DOCUMENTO = [
   { value: 'RUC', label: 'RUC' },
 ] as const
 
-export const admisionSchema = z
+export const clienteSchema = z
   .object({
     tipoDocumento: z.enum(['DNI', 'CE', 'RUC']),
     documento: z.string().trim().min(1, 'Ingresa el número de documento'),
     nombres: z.string().trim().min(2, 'Ingresa los nombres o la razón social'),
     apellidos: z.string().trim(),
-    edad: z
+    fechaNacimiento: z
       .string()
-      .trim()
-      .refine((v) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) <= 120), 'Edad entre 0 y 120'),
+      .refine((v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1900-01-01' && v <= hoy()), 'Fecha entre 1900 y hoy'),
     sexo: z.enum(['Masculino', 'Femenino']).or(z.literal('')),
     ocupacion: z.string().trim(),
     direccion: z.string().trim(),
@@ -31,9 +24,6 @@ export const admisionSchema = z
       .trim()
       .regex(/^9\d{2} ?\d{3} ?\d{3}$/, 'Celular de 9 dígitos que empiece con 9'),
     correo: z.email('Correo no válido').or(z.literal('')),
-    fecha: z.string().min(1, 'Elige la fecha de la cita'),
-    hora: z.string().regex(/^\d{2}:\d{2}$/, 'Elige la hora de la cita'),
-    motivo: z.enum(['Evaluación integral', 'Medida de vista', 'Control', 'Emergencia']),
   })
   .superRefine((v, ctx) => {
     const reglas = {
@@ -48,4 +38,4 @@ export const admisionSchema = z
     }
   })
 
-export type AdmisionValues = z.infer<typeof admisionSchema>
+export type ClienteValues = z.infer<typeof clienteSchema>
