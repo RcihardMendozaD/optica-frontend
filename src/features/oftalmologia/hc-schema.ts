@@ -1,4 +1,5 @@
-import { ESTRUCTURAS, FONDO_DE_OJO } from '@/features/oftalmologia/catalogos'
+import { ESTRUCTURAS, type EstructuraExamen, FONDO_DE_OJO, NORMAL } from '@/features/oftalmologia/catalogos'
+import { formatEdad } from '@/lib/format'
 import type { CitaDetalle, MedidaOjo } from '@/types'
 
 /**
@@ -9,6 +10,8 @@ export interface HallazgoOjo {
   normal: boolean
   hallazgos: string[]
   otros: string
+  /** Solo en las estructuras que la piden (RCD de la papila) */
+  medida: string
 }
 
 export interface HistoriaClinicaValues {
@@ -43,9 +46,9 @@ export interface HistoriaClinicaValues {
   procedimientos: { texto: string }[]
 }
 
-export const hallazgoNormal = (): HallazgoOjo => ({ normal: true, hallazgos: [], otros: '' })
+export const hallazgoNormal = (): HallazgoOjo => ({ normal: true, hallazgos: [], otros: '', medida: '' })
 
-const ojoVacio: MedidaOjo = { esfera: '', cilindro: '', eje: '', adicion: '', agudezaVisual: '' }
+const ojoVacio: MedidaOjo = { esfera: '', cilindro: '', eje: '', agudezaVisual: '' }
 
 export function hcInicial(cita: CitaDetalle): HistoriaClinicaValues {
   const { cliente: c, receta: r } = cita
@@ -60,7 +63,7 @@ export function hcInicial(cita: CitaDetalle): HistoriaClinicaValues {
       nombre: c.apellidos ? `${c.apellidos}, ${c.nombres}` : c.nombres,
       documento: c.documento,
       numeroHistoria: c.numeroHistoria,
-      edad: c.edad ? `${c.edad} años` : '',
+      edad: c.edad === undefined ? '' : formatEdad(c.edad),
       sexo: c.sexo ?? '',
       telefono: c.telefono,
       ocupacion: c.ocupacion ?? '',
@@ -81,8 +84,11 @@ export function hcInicial(cita: CitaDetalle): HistoriaClinicaValues {
   }
 }
 
-export function resumenHallazgo(h?: HallazgoOjo): string {
-  if (!h || h.normal) return 'Sin alteraciones'
-  const todo = [...h.hallazgos, h.otros.trim()].filter(Boolean)
-  return todo.length ? todo.join(', ') : 'Sin alteraciones'
+export function resumenHallazgo(e: EstructuraExamen, h?: HallazgoOjo): string {
+  const medida = h?.medida.trim()
+  const hallazgos = h && !h.normal ? [...h.hallazgos, h.otros.trim()].filter(Boolean) : []
+  if (hallazgos.length) return [...hallazgos, e.medida && medida && `${e.medida}: ${medida}`].filter(Boolean).join(', ')
+  const normal = e.normal ?? NORMAL
+  // Sin medida, queda el espacio para llenarla a mano
+  return e.medida ? `${normal}, ${e.medida}: ${medida || '______'}` : normal
 }

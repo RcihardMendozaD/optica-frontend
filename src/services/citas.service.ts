@@ -1,167 +1,93 @@
-import { hoy } from '@/lib/format'
-import { api, USE_MOCKS } from '@/services/http'
-import { commit, db, nextId, notFound, respond } from '@/services/mock-db'
+import type { ClienteInput } from '@/services/clientes.service'
+import { api, notifyDataChange } from '@/services/http'
+import { type CitaDto, citaDesdeDto, optometriaADto, type RecetaInput } from '@/services/optometria-dto'
+import { type OrdenInput, type VentaInput, ventasService } from '@/services/ventas.service'
 import type {
-  Cita,
   CitaDetalle,
-  Cliente,
+  Comprobante,
   EstadoCita,
   Lensometria,
   MedicamentoRecetado,
   MotivoCita,
-  OrdenTrabajo,
-  Receta,
-  ResultadoOptica,
+  Venta,
 } from '@/types'
 
-export interface AdmisionInput {
-  cliente: Omit<Cliente, 'id' | 'numeroHistoria' | 'fechaRegistro'>
+export interface HorarioInput {
   fecha: string
   hora: string
   motivo: MotivoCita
 }
 
-export type RecetaInput = Omit<Receta, 'id' | 'clienteId' | 'citaId'>
-export type OrdenInput = Omit<OrdenTrabajo, 'id' | 'citaId' | 'clienteId' | 'recetaId' | 'fecha' | 'estado'>
-
-/** Estados que cierran una atención y pasan al historial del paciente */
-export const ESTADOS_CERRADOS: EstadoCita[] = ['alta', 'control', 'finalizado']
-
-function detalle(cita: Cita): CitaDetalle {
-  return {
-    ...cita,
-    cliente: db.clientes.find((c) => c.id === cita.clienteId) ?? notFound('Cliente', cita.clienteId),
-    receta: db.recetas.find((r) => r.id === cita.recetaId),
-  }
-}
-
-function citaOrFail(id: string): Cita {
-  return db.citas.find((c) => c.id === id) ?? notFound('Cita', id)
-}
-
-const porFechaHora = (a: Cita, b: Cita) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
-
 export const citasService = {
-  /** GET /citas */
-  listar(): Promise<CitaDetalle[]> {
-    if (!USE_MOCKS) return api.get('/citas')
-    return respond([...db.citas].sort(porFechaHora).reverse().map(detalle))
+  /** GET /citas → la más reciente primero */
+  async listar(): Promise<CitaDetalle[]> {
+    return (await api.get<CitaDto[]>('/citas')).map(citaDesdeDto)
   },
 
   /** GET /citas?estado=... (cola de cada módulo, en orden de llegada) */
-  listarPorEstado(estado: EstadoCita): Promise<CitaDetalle[]> {
-    if (!USE_MOCKS) return api.get(`/citas?estado=${estado}`)
-    return respond(db.citas.filter((c) => c.estado === estado).sort(porFechaHora).map(detalle))
+  async listarPorEstado(estado: EstadoCita): Promise<CitaDetalle[]> {
+    return (await api.get<CitaDto[]>(`/citas?estado=${estado}`)).map(citaDesdeDto)
   },
 
-  /** GET /citas/{id} */
-  obtener(id: string): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.get(`/citas/${id}`)
-    return respond(detalle(citaOrFail(id)))
+  /** GET /clientes/{id}/historial → todas sus citas, la más reciente primero */
+  async historial(clienteId: string): Promise<CitaDetalle[]> {
+    return (await api.get<CitaDto[]>(`/clientes/${encodeURIComponent(clienteId)}/historial`)).map(citaDesdeDto)
   },
 
-  /** GET /clientes/{id}/historial → atenciones cerradas, la más reciente primero */
-  historial(clienteId: string): Promise<CitaDetalle[]> {
-    if (!USE_MOCKS) return api.get(`/clientes/${clienteId}/historial`)
-    return respond(
-      db.citas
-        .filter((c) => c.clienteId === clienteId && (ESTADOS_CERRADOS.includes(c.estado) || c.resultadoOptica))
-        .sort(porFechaHora)
-        .reverse()
-        .map(detalle),
-    )
+  /** POST /citas → cita de un cliente registrado; 409 si el horario está ocupado */
+  async crear(clienteId: string, horario: HorarioInput): Promise<void> {
+    await api.post('/citas', { clienteId, ...horario })
+    notifyDataChange()
   },
 
-  /**
-   * POST /admision → registra (o actualiza) al paciente por su documento
-   * y crea la cita, que entra a la cola de Optometría.
-   */
-  async registrarAdmision(input: AdmisionInput): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.post('/admision', input)
-
-    let cliente = db.clientes.find((c) => c.documento === input.cliente.documento)
-    if (cliente) {
-      Object.assign(cliente, input.cliente)
-    } else {
-      const id = nextId('CLI', db.clientes)
-      cliente = {
-        ...input.cliente,
-        id,
-        numeroHistoria: `HC-${id.replace(/\D/g, '').padStart(6, '0')}`,
-        fechaRegistro: hoy(),
-      }
-      db.clientes.push(cliente)
-    }
-
-    const cita: Cita = {
-      id: nextId('CIT', db.citas),
-      clienteId: cliente.id,
-      fecha: input.fecha,
-      hora: input.hora,
-      motivo: input.motivo,
-      estado: 'optometria',
-    }
-    db.citas.push(cita)
-    commit()
-    return respond(detalle(cita))
+  /** POST /admision → actualiza los datos del cliente (por su documento) y crea su cita, todo o nada */
+  async crearActualizandoCliente(cliente: ClienteInput, horario: HorarioInput): Promise<void> {
+    await api.post('/admision', { cliente, ...horario })
+    notifyDataChange()
   },
 
-  /** PUT /citas/{id}/optometria → guarda refracción y lensometría */
-  async guardarOptometria(citaId: string, receta: RecetaInput, lensometria: Lensometria): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.put(`/citas/${citaId}/optometria`, { receta, lensometria })
+  /** PUT /citas/{id} → cambia fecha, hora o motivo; 409 si el horario está ocupado o la cita ya se está atendiendo */
+  async editar(citaId: string, horario: HorarioInput): Promise<void> {
+    await api.put(`/citas/${citaId}`, horario)
+    notifyDataChange()
+  },
 
-    const cita = citaOrFail(citaId)
-    const existente = db.recetas.find((r) => r.id === cita.recetaId)
-    if (existente) {
-      Object.assign(existente, receta)
-    } else {
-      const nueva: Receta = { ...receta, id: nextId('REC', db.recetas), clienteId: cita.clienteId, citaId }
-      db.recetas.push(nueva)
-      cita.recetaId = nueva.id
-    }
-    cita.lensometria = lensometria
-    commit()
-    return respond(detalle(cita))
+  /** POST /citas/{id}/cancelar → queda registrada como cancelada y libera su horario */
+  async cancelar(citaId: string): Promise<void> {
+    await api.post(`/citas/${citaId}/cancelar`, {})
+    notifyDataChange()
   },
 
   /** PATCH /citas/{id}/estado → deriva al paciente al siguiente módulo */
-  async cambiarEstado(citaId: string, estado: EstadoCita): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.patch(`/citas/${citaId}/estado`, { estado })
-    const cita = citaOrFail(citaId)
-    cita.estado = estado
-    commit()
-    return respond(detalle(cita))
+  async cambiarEstado(citaId: string, estado: EstadoCita): Promise<void> {
+    await api.patch(`/citas/${citaId}/estado`, { estado })
+    notifyDataChange()
   },
 
-  /**
-   * POST /citas/{id}/optica → cierra la atención en Óptica.
-   * La receta de medicamentos se guarda en la cita, haya comprado o no.
-   * Si compró, se genera la orden de laboratorio para el fabricante.
-   */
-  async finalizarOptica(
-    citaId: string,
-    resultado: ResultadoOptica,
-    orden: OrdenInput,
-    medicamentos: MedicamentoRecetado[],
-  ): Promise<CitaDetalle> {
-    if (!USE_MOCKS) return api.post(`/citas/${citaId}/optica`, { resultado, orden, medicamentos })
+  /** PUT /citas/{id}/optometria → guarda o reemplaza lensometría y refracción; 409 si ya no está en Optometría */
+  async guardarOptometria(citaId: string, receta: RecetaInput, lensometria: Lensometria): Promise<void> {
+    await api.put(`/citas/${citaId}/optometria`, optometriaADto(receta, lensometria))
+    notifyDataChange()
+  },
 
-    const cita = citaOrFail(citaId)
-    cita.resultadoOptica = resultado
-    cita.medicamentos = medicamentos
-    cita.estado = 'finalizado'
-    if (resultado === 'COMPRO') {
-      db.ordenes.push({
-        ...orden,
-        id: nextId('ORD', db.ordenes, 4),
-        citaId,
-        clienteId: cita.clienteId,
-        recetaId: cita.recetaId,
-        fecha: hoy(),
-        estado: 'pendiente',
-      })
-    }
-    commit()
-    return respond(detalle(cita))
+  /** PUT /citas/{id}/medicamentos → guarda o reemplaza la receta; 409 si ya no está en Oftalmología */
+  async guardarMedicamentos(citaId: string, medicamentos: MedicamentoRecetado[]): Promise<void> {
+    await api.put(`/citas/${citaId}/medicamentos`, { medicamentos })
+  },
+
+  /** Registra la venta de la cita con su orden de trabajo, emite el comprobante y la finaliza (POST /ventas) */
+  vender(citaId: string, venta: VentaInput, orden: OrdenInput | null): Promise<Comprobante> {
+    return ventasService.vender({ ...venta, citaId: Number(citaId), orden })
+  },
+
+  /** GET /citas/{id}/venta → null si no compró */
+  venta(citaId: string): Promise<Venta | null> {
+    return api.get(`/citas/${citaId}/venta`)
+  },
+
+  /** POST /citas/{id}/no-compro → solo registra que no compró */
+  async finalizarSinCompra(citaId: string): Promise<void> {
+    await api.post(`/citas/${citaId}/no-compro`, {})
+    notifyDataChange()
   },
 }

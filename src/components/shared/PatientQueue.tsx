@@ -1,9 +1,9 @@
 import { InboxIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { Skeleton } from '@/components/ui/skeleton'
-import { iniciales, nombreCompleto } from '@/lib/format'
+import { formatFecha, hoy } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { CitaDetalle } from '@/types'
 
@@ -13,13 +13,14 @@ interface PatientQueueProps {
   onSelect: (cita: CitaDetalle) => void
   loading?: boolean
   emptyText?: string
-  /** Texto secundario de cada paciente (hora, motivo, origen…) */
-  meta?: (cita: CitaDetalle) => ReactNode
   aside?: (cita: CitaDetalle) => ReactNode
 }
 
+/** Hora y motivo; con la fecha si la cita no es de hoy */
+const detalle = (c: CitaDetalle) => `${c.fecha === hoy() ? '' : `${formatFecha(c.fecha)} `}${c.hora} · ${c.motivo}`
+
 /** Lista de pacientes en espera de un módulo (cola de atención). */
-export function PatientQueue({ items, selectedId, onSelect, loading, emptyText = 'No hay pacientes en esta vista.', meta, aside }: PatientQueueProps) {
+export function PatientQueue({ items, selectedId, onSelect, loading, emptyText = 'No hay pacientes en esta vista.', aside }: PatientQueueProps) {
   if (loading && !items.length) {
     return (
       <div className="space-y-2">
@@ -48,15 +49,7 @@ export function PatientQueue({ items, selectedId, onSelect, loading, emptyText =
                 activo ? 'border-primary/40 bg-accent' : 'border-transparent hover:border-border hover:bg-muted/60',
               )}
             >
-              <Avatar className="size-9">
-                <AvatarFallback className={cn('text-xs font-semibold', activo && 'bg-primary text-primary-foreground')}>
-                  {iniciales(cita.cliente)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{nombreCompleto(cita.cliente)}</div>
-                <div className="truncate text-xs text-muted-foreground">{meta?.(cita) ?? `${cita.hora} · ${cita.motivo}`}</div>
-              </div>
+              <PacienteInfo cliente={cita.cliente} activo={activo} detalle={detalle(cita)} className="flex-1" />
               {aside?.(cita)}
             </button>
           </li>

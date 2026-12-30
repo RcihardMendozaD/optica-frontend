@@ -1,12 +1,13 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { PrinterIcon } from 'lucide-react'
 import { SortableHeader } from '@/components/shared/DataTable'
+import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { formatFecha, nombreCompleto, orDash } from '@/lib/format'
+import { formatFecha, textoPaciente, orDash } from '@/lib/format'
 import type { MedidaOjo, RecetaDetalle } from '@/types'
 
-const medida = (o: MedidaOjo) => `${orDash(o.esfera)} / ${orDash(o.cilindro)} × ${orDash(o.eje)}${o.adicion ? ` · ADD ${o.adicion}` : ''}`
+const medida = (o: MedidaOjo) => `${orDash(o.esfera)} / ${orDash(o.cilindro)} × ${orDash(o.eje)}`
 
 export function recetasColumns({ onImprimir }: { onImprimir: (r: RecetaDetalle) => void }): ColumnDef<RecetaDetalle>[] {
   return [
@@ -17,14 +18,9 @@ export function recetasColumns({ onImprimir }: { onImprimir: (r: RecetaDetalle) 
     },
     {
       id: 'paciente',
-      accessorFn: (r) => `${nombreCompleto(r.cliente)} ${r.cliente.documento}`,
+      accessorFn: (r) => textoPaciente(r.cliente),
       header: ({ column }) => <SortableHeader column={column} title="Paciente" />,
-      cell: ({ row }) => (
-        <div className="min-w-40">
-          <div className="font-medium">{nombreCompleto(row.original.cliente)}</div>
-          <div className="font-mono text-xs text-muted-foreground">{row.original.cliente.documento}</div>
-        </div>
-      ),
+      cell: ({ row }) => <PacienteInfo cliente={row.original.cliente} className="min-w-52" />,
     },
     {
       id: 'od',

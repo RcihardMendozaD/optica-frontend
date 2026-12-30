@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { CLINICA, LumedPrintLogo } from '@/components/shared/LumedLogo'
+import { CLINICA, LumedLogo } from '@/components/shared/LumedLogo'
+import { indicacion } from '@/features/medicamentos/medicamento-utils'
 import { ESTRUCTURAS, FONDO_DE_OJO } from '@/features/oftalmologia/catalogos'
 import { type HistoriaClinicaValues, resumenHallazgo } from '@/features/oftalmologia/hc-schema'
 import { formatFecha, orDash } from '@/lib/format'
-import type { MedidaOjo } from '@/types'
+import type { MedicamentoRecetado, MedidaOjo } from '@/types'
 
 /**
  * Documentos A4 que se imprimen desde Oftalmología. Usan colores fijos
@@ -18,7 +19,7 @@ function Hoja({ titulo, fecha, extra, children }: { titulo: string; fecha: strin
     <div className="w-[794px] bg-white p-7 font-sans text-xs leading-relaxed text-slate-900">
       <div className="mb-4 flex items-center justify-between border-b-[3px] border-[#1e3a6e] pb-3">
         <div className="flex items-center gap-3">
-          <LumedPrintLogo />
+          <LumedLogo className="w-[160px]" />
           <div>
             <h1 className="text-[17px] font-bold text-[#1e3a6e]">{titulo}</h1>
             <p className="text-[11px] text-slate-600">
@@ -85,7 +86,7 @@ function Paciente({ v }: { v: HistoriaClinicaValues }) {
 
 export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; firma: string | null }) {
   const filaOjo = (ojo: MedidaOjo) =>
-    (['esfera', 'cilindro', 'eje', 'adicion', 'agudezaVisual'] as const).map((k) => (
+    (['esfera', 'cilindro', 'eje', 'agudezaVisual'] as const).map((k) => (
       <td key={k} className={`${td} text-center`}>
         {orDash(ojo[k])}
       </td>
@@ -107,7 +108,7 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
         <thead>
           <tr className="bg-slate-100">
             <th colSpan={2} className={td}>Distancia</th>
-            {['Esfera', 'Cilindro', 'Eje', 'Adición', 'AV · Snellen', 'DIP · mm'].map((h) => <th key={h} className={td}>{h}</th>)}
+            {['Esfera', 'Cilindro', 'Eje', 'AV · Snellen', 'DIP · mm'].map((h) => <th key={h} className={td}>{h}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -123,11 +124,11 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           </tr>
           <tr>
             <td colSpan={2} className={`${td} font-bold`}>Intermedia</td>
-            <td colSpan={6} className={td}>{orDash(v.rx.intermedia)}</td>
+            <td colSpan={5} className={td}>{orDash(v.rx.intermedia)}</td>
           </tr>
           <tr>
             <td colSpan={2} className={`${td} font-bold`}>Cerca</td>
-            <td colSpan={6} className={td}>{orDash(v.rx.cerca)}</td>
+            <td colSpan={5} className={td}>{orDash(v.rx.cerca)}</td>
           </tr>
         </tbody>
       </table>
@@ -153,8 +154,8 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           {ESTRUCTURAS.map((e) => (
             <tr key={e.id}>
               <td className={tdLabel}>{e.label}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_od`])}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_oi`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_od`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_oi`])}</td>
             </tr>
           ))}
           <tr>
@@ -165,8 +166,8 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           {FONDO_DE_OJO.map((e) => (
             <tr key={e.id}>
               <td className={tdLabel}>Fondo de ojo — {e.label}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_od`])}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_oi`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_od`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_oi`])}</td>
             </tr>
           ))}
         </tbody>
@@ -186,13 +187,21 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
   )
 }
 
-export function RecetaMedicaDoc({ v }: { v: HistoriaClinicaValues }) {
+export function RecetaMedicaDoc({ v, medicamentos }: { v: HistoriaClinicaValues; medicamentos: MedicamentoRecetado[] }) {
   return (
     <Hoja titulo="RECETA MÉDICA OFTALMOLÓGICA" fecha={v.fechaAtencion}>
       <Paciente v={v} />
       <Seccion>DIAGNÓSTICO(S)</Seccion>
       <Lista items={diagnosticosTexto(v)} />
-      <Seccion>INDICACIONES MÉDICAS (Rp.)</Seccion>
+      {medicamentos.length > 0 && (
+        <>
+          <Seccion>MEDICAMENTOS (Rp.)</Seccion>
+          <div className="text-[12.5px]">
+            <Lista items={medicamentos.map((m) => `${m.nombre}: ${indicacion(m)}`)} />
+          </div>
+        </>
+      )}
+      <Seccion>{medicamentos.length > 0 ? 'INDICACIONES MÉDICAS' : 'INDICACIONES MÉDICAS (Rp.)'}</Seccion>
       <div className="min-h-32 text-[12.5px]">
         <Lista items={v.indicaciones.map((i) => i.texto.trim())} />
       </div>

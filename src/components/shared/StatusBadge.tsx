@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import type { EstadoCita, EstadoOrden, ResultadoOptica } from '@/types'
+import type { EstadoCita, EstadoComprobante, EstadoOrden, ResultadoOptica } from '@/types'
 
 const tono = {
   info: 'border-primary/20 bg-primary/10 text-primary',
@@ -17,6 +17,7 @@ const ESTADO_CITA: Record<EstadoCita, [string, keyof typeof tono]> = {
   control: ['Cita control', 'neutral'],
   alta: ['Alta médica', 'success'],
   finalizado: ['Finalizado', 'neutral'],
+  cancelada: ['Cancelada', 'danger'],
 }
 
 export function EstadoCitaBadge({ estado }: { estado: EstadoCita }) {
@@ -48,6 +49,25 @@ export function EstadoOrdenBadge({ estado }: { estado: EstadoOrden }) {
   const [label, t] = ESTADO_ORDEN[estado]
   return (
     <Badge variant="outline" className={cn(tono[t])}>
+      {label}
+    </Badge>
+  )
+}
+
+const ESTADO_COMPROBANTE: Record<EstadoComprobante, [string, keyof typeof tono]> = {
+  pendiente: ['Por confirmar', 'warning'],
+  error: ['No enviado', 'danger'],
+  emitido: ['Emitido', 'info'],
+  aceptado: ['Aceptado', 'success'],
+  rechazado: ['Rechazado', 'danger'],
+  anulando: ['Anulándose', 'warning'],
+  anulado: ['Anulado', 'neutral'],
+}
+
+export function EstadoComprobanteBadge({ estado }: { estado: EstadoComprobante }) {
+  const [label, t] = ESTADO_COMPROBANTE[estado]
+  return (
+    <Badge variant="outline" className={tono[t]}>
       {label}
     </Badge>
   )

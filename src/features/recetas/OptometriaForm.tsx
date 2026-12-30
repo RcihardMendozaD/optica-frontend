@@ -1,50 +1,64 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CrosshairIcon, EyeIcon, FileHeartIcon, HistoryIcon, Loader2Icon, PrinterIcon, StoreIcon } from 'lucide-react'
-import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { CrosshairIcon, EyeIcon, FileHeartIcon, Loader2Icon, PrinterIcon, StoreIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { TextField } from '@/components/shared/form-fields'
+import { CabeceraPaciente } from '@/components/shared/CabeceraPaciente'
+import { SelectField } from '@/components/shared/form-fields'
 import { PrintDialog } from '@/components/shared/PrintDialog'
 import { RefraccionTable } from '@/components/shared/RefraccionTable'
-import { Badge } from '@/components/ui/badge'
+import { Seccion } from '@/components/shared/Seccion'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useAuth } from '@/features/auth/auth-context'
 import { FichaRefractivaDoc } from '@/features/recetas/FichaRefractivaDoc'
-import { type OptometriaValues, optometriaSchema, valoresIniciales } from '@/features/recetas/receta-schema'
-import { formatFecha, nombreCompleto } from '@/lib/format'
+import { type OptometriaValues, optometriaSchema, TIPOS_LENTE_ACTUAL, valoresIniciales } from '@/features/recetas/receta-schema'
+import { useQuery } from '@/hooks/use-query'
+import { nombreCompleto } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { citasService } from '@/services/citas.service'
+import { doctoresService } from '@/services/doctores.service'
 import type { CitaDetalle, EstadoCita } from '@/types'
 
 type Accion = 'imprimir' | 'oftalmologia' | 'optica'
 
 interface OptometriaFormProps {
   cita: CitaDetalle
-  onVerHistorial: () => void
   onDerivado: () => void
 }
 
 const inputCelda = 'h-8 text-center tabular-nums'
 
-export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaFormProps) {
+export function OptometriaForm({ cita, onDerivado }: OptometriaFormProps) {
   const form = useForm<OptometriaValues>({
     resolver: zodResolver(optometriaSchema),
     defaultValues: valoresIniciales(cita.receta, cita.lensometria),
   })
   const [accion, setAccion] = useState<Accion | null>(null)
-  const [ficha, setFicha] = useState<OptometriaValues | null>(null)
+  const [ficha, setFicha] = useState<(OptometriaValues & { optometrista: string }) | null>(null)
+  const { usuario } = useAuth()
+  const { data: doctores } = useQuery(() => doctoresService.listarActivos())
   const errors = form.formState.errors
+  const tipoLente = useWatch({ control: form.control, name: 'lensometria.tipoLente' })
+
+  // Si quien inició sesión es doctor, se propone a sí mismo
+  useEffect(() => {
+    const propio = doctores?.find((d) => d.dni === usuario?.usuario)
+    if (propio && !form.getValues('doctorId')) form.setValue('doctorId', propio.id)
+  }, [doctores, usuario, form])
 
   async function guardar(values: OptometriaValues, destino: Accion) {
     setAccion(destino)
     try {
       const { lensometria, ...receta } = values
-      await citasService.guardarOptometria(cita.id, { ...receta, fecha: cita.fecha }, lensometria)
+      await citasService.guardarOptometria(cita.id, receta, { ...lensometria, tipoLente: lensometria.tipoLente || undefined })
       if (destino === 'imprimir') {
-        setFicha(values)
+        const doctor = doctores?.find((d) => d.id === values.doctorId)
+        setFicha({ ...values, optometrista: doctor ? nombreCompleto(doctor) : '' })
         return
       }
       await citasService.cambiarEstado(cita.id, destino as EstadoCita)
@@ -69,28 +83,31 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
   return (
     <form className="space-y-6" onSubmit={(e) => e.preventDefault()} noValidate>
       <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="text-lg">{nombreCompleto(cita.cliente)}</CardTitle>
-          <CardDescription>
-            Doc.: {cita.cliente.documento} · Edad: {cita.cliente.edad ? `${cita.cliente.edad} años` : '—'} · Tel.: {cita.cliente.telefono} ·
-            Cita: {formatFecha(cita.fecha)} {cita.hora}
-          </CardDescription>
-          <CardAction className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onVerHistorial}>
-              <HistoryIcon /> Ver historial
-            </Button>
-            <Badge variant="secondary" className="hidden sm:inline-flex">En Optometría</Badge>
-          </CardAction>
-        </CardHeader>
+        <CabeceraPaciente cita={cita} />
 
         <CardContent className="space-y-6">
           {/* Lensometría */}
-          <section className="space-y-3 rounded-lg border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <CrosshairIcon className="size-4 text-muted-foreground" /> Lensometría (lunas actuales)
-              </h3>
-              <span className="text-xs text-muted-foreground">No se incluye en la ficha impresa</span>
+          <Seccion
+            titulo="Lensometría (lunas actuales)"
+            icon={CrosshairIcon}
+            aside={<span className="text-xs text-muted-foreground">No se incluye en la ficha impresa</span>}
+            className="rounded-lg border bg-muted/30 p-4"
+          >
+            <div className="space-y-1.5">
+              <div role="radiogroup" aria-label="Tipo de lente actual" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                {TIPOS_LENTE_ACTUAL.map((tipo) => (
+                  <Label key={tipo} className="cursor-pointer font-normal">
+                    <input type="radio" value={tipo} className="size-4 accent-primary" {...form.register('lensometria.tipoLente')} />
+                    {tipo}
+                  </Label>
+                ))}
+                {tipoLente && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => form.setValue('lensometria.tipoLente', '', { shouldValidate: form.formState.isSubmitted })}>
+                    Quitar
+                  </Button>
+                )}
+              </div>
+              <FieldError errors={[errors.lensometria?.tipoLente]} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {(['od', 'oi'] as const).map((ojo) => (
@@ -109,7 +126,7 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
                           title={err?.message}
                           placeholder={campo === 'esfera' ? 'ESF' : campo === 'cilindro' ? 'CIL' : 'EJE'}
                           className={inputCelda}
-                          {...form.register(`lensometria.${ojo}.${campo}`)}
+                          {...form.register(`lensometria.${ojo}.${campo}`, campo === 'cilindro' ? { deps: [`lensometria.${ojo}.eje`] } : {})}
                         />
                       )
                     })}
@@ -117,19 +134,47 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
                 </div>
               ))}
             </div>
+            <div className="divide-y overflow-hidden rounded-md border bg-card text-sm">
+              {(['intermedia', 'cerca'] as const).map((campo) => {
+                const err = errors.lensometria?.[campo]
+                return (
+                  <div key={campo} className="grid grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
+                    <label htmlFor={`lenso-${campo}`} className="flex items-center justify-center border-r bg-muted/40 px-2 font-semibold capitalize">
+                      {campo}
+                    </label>
+                    <div className="p-1.5">
+                      <Input
+                        id={`lenso-${campo}`}
+                        aria-invalid={!!err}
+                        title={err?.message}
+                        placeholder={campo === 'intermedia' ? 'Ej.: +1.00 D' : 'Ej.: +2.00 D (compartida para ambos ojos)'}
+                        className="h-8 text-center"
+                        {...form.register(`lensometria.${campo}`)}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {(errors.lensometria?.od || errors.lensometria?.oi) && (
+              <p className="text-sm text-destructive">
+                {[errors.lensometria.od, errors.lensometria.oi].flatMap((o) => [o?.esfera, o?.cilindro, o?.eje]).find((e) => e?.message)?.message}
+              </p>
+            )}
             <Input
+              aria-invalid={!!errors.lensometria?.observacion}
+              title={errors.lensometria?.observacion?.message}
               aria-label="Observación de lunas actuales"
               placeholder="Observación de lunas actuales (ej.: rayadas, sin antirreflejo, progresivo antiguo…)"
               {...form.register('lensometria.observacion')}
             />
-          </section>
+          </Seccion>
 
           {/* Refracción subjetiva */}
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <EyeIcon className="size-4 text-primary" /> Refracción subjetiva (Ficha refractiva LUMED)
-              </h3>
+          <Seccion
+            titulo="Refracción subjetiva (Ficha refractiva LUMED)"
+            icon={EyeIcon}
+            aside={
               <Controller
                 control={form.control}
                 name="borrador"
@@ -140,8 +185,8 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
                   </Label>
                 )}
               />
-            </div>
-
+            }
+          >
             <RefraccionTable
               renderOjo={(ojo, campo) => {
                 const err = errorOjo(ojo, campo)
@@ -151,7 +196,7 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
                     aria-invalid={!!err}
                     title={err}
                     className={inputCelda}
-                    {...form.register(`${ojo}.${campo}`)}
+                    {...form.register(`${ojo}.${campo}`, campo === 'cilindro' ? { deps: [`${ojo}.eje`] } : {})}
                   />
                 )
               }}
@@ -172,16 +217,17 @@ export function OptometriaForm({ cita, onVerHistorial, onDerivado }: OptometriaF
               )}
             />
             {(errors.od || errors.oi || errors.distanciaPupilar) && (
-              <p className="text-sm text-destructive">Hay valores con formato incorrecto (pasa el cursor sobre la celda para ver el detalle).</p>
+              <p className="text-sm text-destructive">Hay valores incorrectos en la tabla (pasa el cursor sobre la celda para ver el detalle).</p>
             )}
 
-            <TextField
+            <SelectField
               form={form}
-              name="optometrista"
+              name="doctorId"
               label="Optometrista"
-              placeholder="Nombre del optometrista (para la línea de firma en la ficha A5)"
+              placeholder={doctores?.length === 0 ? 'No hay doctores activos' : 'Elige al doctor'}
+              options={(doctores ?? []).map((d) => ({ value: d.id, label: `${nombreCompleto(d)} · ${d.especialidad}` }))}
             />
-          </section>
+          </Seccion>
         </CardContent>
 
         <CardFooter className="flex-col gap-3 border-t">

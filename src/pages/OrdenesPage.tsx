@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { OrdenLaboratorioDoc } from '@/features/ordenes/OrdenLaboratorioDoc'
 import { ordenesColumns } from '@/features/ordenes/ordenes-columns'
 import { useQuery } from '@/hooks/use-query'
-import { ordenesService } from '@/services/ordenes.service'
+import { numeroOrden, ordenesService } from '@/services/ordenes.service'
 import type { OrdenDetalle } from '@/types'
 
 export function OrdenesPage() {
@@ -22,7 +22,7 @@ export function OrdenesPage() {
         onCambiarEstado: async (orden, estado) => {
           try {
             await ordenesService.cambiarEstado(orden.id, estado)
-            toast.success(`Orden ${orden.id}: ${ESTADO_ORDEN[estado][0]}.`)
+            toast.success(`Orden ${numeroOrden(orden.id)}: ${ESTADO_ORDEN[estado][0]}.`)
           } catch (err) {
             toast.error(err instanceof Error ? err.message : 'No se pudo actualizar la orden.')
           }
@@ -33,7 +33,7 @@ export function OrdenesPage() {
 
   return (
     <>
-      <PageHeader title="Órdenes de trabajo" description="Pedidos enviados al laboratorio. Se generan al finalizar una venta en Óptica." />
+      <PageHeader title="Órdenes de trabajo" description="Pedidos para el fabricante. Se crean al cobrar en Óptica." />
       <Card>
         <CardContent>
           <DataTable columns={columns} data={data ?? []} loading={loading} searchPlaceholder="Buscar por orden o paciente…" />
@@ -42,7 +42,7 @@ export function OrdenesPage() {
       <PrintDialog open={!!imprimir} onOpenChange={(o) => !o && setImprimir(null)} title="Orden de laboratorio" formato="A4">
         {imprimir && (
           <OrdenLaboratorioDoc
-            numero={imprimir.id}
+            numero={numeroOrden(imprimir.id)}
             fecha={imprimir.fecha}
             cliente={imprimir.cliente}
             receta={imprimir.receta}

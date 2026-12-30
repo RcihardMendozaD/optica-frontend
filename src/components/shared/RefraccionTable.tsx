@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-export type CampoOjo = 'esfera' | 'cilindro' | 'eje' | 'adicion' | 'agudezaVisual'
+export type CampoOjo = 'esfera' | 'cilindro' | 'eje' | 'agudezaVisual'
 export const CAMPOS_OJO: { key: CampoOjo; label: string; placeholder: string }[] = [
   { key: 'esfera', label: 'Esfera', placeholder: '-2.00' },
   { key: 'cilindro', label: 'Cilindro', placeholder: '-0.75' },
   { key: 'eje', label: 'Eje', placeholder: '180°' },
-  { key: 'adicion', label: 'Adición', placeholder: '+2.00' },
   { key: 'agudezaVisual', label: 'AV · Snellen', placeholder: '20/20' },
 ]
 
@@ -19,7 +18,7 @@ interface RefraccionTableProps {
   className?: string
 }
 
-const th = 'border-b px-2 py-2.5 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase'
+const th = 'border-b px-2 py-2.5 text-center text-xs font-medium text-muted-foreground'
 const label = 'bg-muted/40 px-2 py-2 text-center text-sm font-semibold'
 
 /**
@@ -29,7 +28,7 @@ const label = 'bg-muted/40 px-2 py-2 text-center text-sm font-semibold'
 export function RefraccionTable({ renderOjo, renderDp, renderIntermedia, renderCerca, className }: RefraccionTableProps) {
   return (
     <div className={cn('overflow-x-auto rounded-lg border', className)}>
-      <table className="w-full min-w-[640px] border-collapse text-sm">
+      <table className="w-full min-w-[560px] border-collapse text-sm">
         <thead className="bg-muted/50">
           <tr>
             <th colSpan={2} className={cn(th, 'border-r')}>Distancia</th>
@@ -56,11 +55,11 @@ export function RefraccionTable({ renderOjo, renderDp, renderIntermedia, renderC
           ))}
           <tr>
             <td colSpan={2} className={cn(label, 'border-r')}>Intermedia</td>
-            <td colSpan={6} className="p-1.5 text-center">{renderIntermedia()}</td>
+            <td colSpan={5} className="p-1.5 text-center">{renderIntermedia()}</td>
           </tr>
           <tr>
             <td colSpan={2} className={cn(label, 'border-r')}>Cerca</td>
-            <td colSpan={6} className="p-1.5 text-center">{renderCerca()}</td>
+            <td colSpan={5} className="p-1.5 text-center">{renderCerca()}</td>
           </tr>
         </tbody>
       </table>

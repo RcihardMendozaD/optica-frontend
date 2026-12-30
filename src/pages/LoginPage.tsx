@@ -11,8 +11,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
-import { CREDENCIALES_DEMO } from '@/services/auth.service'
-import { USE_MOCKS } from '@/services/http'
 
 const schema = z.object({
   usuario: z.string().trim().min(1, 'Ingresa tu usuario'),
@@ -43,7 +41,7 @@ export function LoginPage() {
       </div>
       <Card className="w-full max-w-md shadow-sm">
         <CardHeader className="items-center justify-items-center gap-3 pt-4 text-center">
-          <LumedLogo className="[&_svg]:size-11" />
+          <LumedLogo className="w-72 max-w-full" />
           <CardDescription>
             {CLINICA.direccion} · Contacto: {CLINICA.contacto}
           </CardDescription>
@@ -64,23 +62,6 @@ export function LoginPage() {
               </Button>
             </FieldGroup>
           </form>
-
-          {USE_MOCKS && (
-            <div className="mt-6 flex items-center justify-between gap-2 rounded-lg border bg-muted/50 p-3 text-xs">
-              <span className="text-muted-foreground">
-                Acceso de prueba: <code className="rounded border bg-background px-1.5 py-0.5">{CREDENCIALES_DEMO.usuario}</code> /{' '}
-                <code className="rounded border bg-background px-1.5 py-0.5">{CREDENCIALES_DEMO.clave}</code>
-              </span>
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                onClick={() => form.reset({ usuario: CREDENCIALES_DEMO.usuario, clave: CREDENCIALES_DEMO.clave })}
-              >
-                Autocompletar
-              </Button>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

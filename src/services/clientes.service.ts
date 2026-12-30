@@ -1,26 +1,29 @@
-import { api, USE_MOCKS } from '@/services/http'
-import { db, notFound, respond } from '@/services/mock-db'
+import { api, notifyDataChange } from '@/services/http'
 import type { Cliente } from '@/types'
+
+export type ClienteInput = Omit<Cliente, 'id' | 'numeroHistoria' | 'edad' | 'fechaRegistro'>
 
 export const clientesService = {
   /** GET /clientes */
   listar(): Promise<Cliente[]> {
-    if (!USE_MOCKS) return api.get('/clientes')
-    return respond(db.clientes)
+    return api.get('/clientes')
   },
 
   /** GET /clientes/{id} */
   obtener(id: string): Promise<Cliente> {
-    if (!USE_MOCKS) return api.get(`/clientes/${id}`)
-    return respond(db.clientes.find((c) => c.id === id) ?? notFound('Cliente', id))
+    return api.get(`/clientes/${encodeURIComponent(id)}`)
   },
 
   /** GET /clientes?documento=... → null si no existe */
   async buscarPorDocumento(documento: string): Promise<Cliente | null> {
-    if (!USE_MOCKS) {
-      const res = await api.get<Cliente[]>(`/clientes?documento=${encodeURIComponent(documento)}`)
-      return res[0] ?? null
-    }
-    return respond(db.clientes.find((c) => c.documento === documento) ?? null)
+    const res = await api.get<Cliente[]>(`/clientes?documento=${encodeURIComponent(documento)}`)
+    return res[0] ?? null
+  },
+
+  /** POST /clientes → 409 si el documento ya está registrado */
+  async registrar(input: ClienteInput): Promise<Cliente> {
+    const cliente = await api.post<Cliente>('/clientes', input)
+    notifyDataChange()
+    return cliente
   },
 }

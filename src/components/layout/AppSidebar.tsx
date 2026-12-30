@@ -1,6 +1,5 @@
-import { ChevronsUpDownIcon, LogOutIcon, RotateCcwIcon } from 'lucide-react'
+import { ChevronsUpDownIcon, LogOutIcon } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
-import { toast } from 'sonner'
 import { LumedLogo } from '@/components/shared/LumedLogo'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -27,11 +26,10 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useAuth } from '@/features/auth/auth-context'
-import { useQuery } from '@/hooks/use-query'
+import { hoy } from '@/lib/format'
 import { navFlujo, navGestion, type NavItem } from '@/lib/navigation'
-import { citasService } from '@/services/citas.service'
-import { USE_MOCKS } from '@/services/http'
-import { resetMockDb } from '@/services/mock-db'
+import { esAdmin } from '@/lib/permisos'
+import type { CitaDetalle } from '@/types'
 
 function NavGroup({ label, items, counts }: { label: string; items: NavItem[]; counts?: Record<string, number> }) {
   const { pathname } = useLocation()
@@ -62,24 +60,26 @@ function NavGroup({ label, items, counts }: { label: string; items: NavItem[]; c
   )
 }
 
-export function AppSidebar() {
+export function AppSidebar({ citas }: { citas?: CitaDetalle[] }) {
   const { usuario, logout } = useAuth()
-  const { data: citas } = useQuery(() => citasService.listar())
   const counts = (citas ?? []).reduce<Record<string, number>>((acc, c) => {
-    acc[c.estado] = (acc[c.estado] ?? 0) + 1
+    // Igual que las colas: las citas de días futuros aún no cuentan
+    if (c.fecha <= hoy()) acc[c.estado] = (acc[c.estado] ?? 0) + 1
+    // Las mismas que la "Agenda de hoy" de Admisión
+    if (c.fecha === hoy() && c.estado !== 'cancelada') acc.hoy = (acc.hoy ?? 0) + 1
     return acc
   }, {})
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 justify-center border-b px-3">
-        <LumedLogo className="group-data-[collapsible=icon]:hidden" />
-        <LumedLogo compact className="hidden group-data-[collapsible=icon]:flex" />
+      <SidebarHeader className="h-16 justify-center border-b px-4 group-data-[collapsible=icon]:px-2">
+        <LumedLogo className="w-36 group-data-[collapsible=icon]:hidden" />
+        <LumedLogo compact className="hidden group-data-[collapsible=icon]:block" />
       </SidebarHeader>
 
       <SidebarContent>
         <NavGroup label="Flujo de atención" items={navFlujo} counts={counts} />
-        <NavGroup label="Gestión" items={navGestion} />
+        <NavGroup label="Gestión" items={navGestion.filter((n) => !n.soloAdmin || esAdmin(usuario))} />
       </SidebarContent>
 
       <SidebarFooter>
@@ -89,7 +89,7 @@ export function AppSidebar() {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg">
                   <Avatar className="size-8 rounded-md">
-                    <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">LU</AvatarFallback>
+                    <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">{usuario?.usuario.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{usuario?.nombre}</span>
@@ -104,16 +104,6 @@ export function AppSidebar() {
                   <div className="text-xs text-muted-foreground">Usuario: {usuario?.usuario}</div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {USE_MOCKS && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      resetMockDb()
-                      toast.info('Datos de prueba restablecidos.')
-                    }}
-                  >
-                    <RotateCcwIcon /> Restablecer datos de prueba
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem variant="destructive" onSelect={logout}>
                   <LogOutIcon /> Cerrar sesión
                 </DropdownMenuItem>

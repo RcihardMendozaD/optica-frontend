@@ -68,7 +68,8 @@ export function SelectField<T extends FieldValues>({
   options,
   placeholder = 'Seleccionar',
   className,
-}: BaseProps<T> & { options: readonly Opcion[] | readonly string[]; placeholder?: string }) {
+  disabled,
+}: BaseProps<T> & { options: readonly Opcion[] | readonly string[]; placeholder?: string; disabled?: boolean }) {
   const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
   const id = `f-${name}`
   return (
@@ -78,7 +79,7 @@ export function SelectField<T extends FieldValues>({
       render={({ field, fieldState }) => (
         <Field data-invalid={!!fieldState.error} className={className}>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          <Select value={field.value ?? ''} onValueChange={field.onChange}>
+          <Select value={field.value ?? ''} onValueChange={field.onChange} disabled={disabled}>
             <SelectTrigger id={id} aria-invalid={!!fieldState.error} className="w-full" onBlur={field.onBlur}>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>

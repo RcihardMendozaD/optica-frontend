@@ -3,7 +3,13 @@ export interface EstructuraExamen {
   id: string
   label: string
   opciones: string[]
+  /** Texto cuando no hay hallazgos; si falta, NORMAL */
+  normal?: string
+  /** Medida que se escribe aparte, haya o no hallazgos */
+  medida?: string
 }
+
+export const NORMAL = 'Sin alteraciones'
 
 export const ESTRUCTURAS: EstructuraExamen[] = [
   { id: 'parpados', label: '1. Párpados', opciones: ['Dermatochalasis', 'Blefarochalasis', 'Blefaroptosis', 'Entropión', 'Ectropión', 'Chalazión', 'Orzuelo'] },
@@ -18,10 +24,10 @@ export const ESTRUCTURAS: EstructuraExamen[] = [
 
 /** 10. Fondo de ojo, dividido en sub-estructuras */
 export const FONDO_DE_OJO: EstructuraExamen[] = [
-  { id: 'fondo_papila', label: 'Papila óptica', opciones: ['Edema de papila', 'Excavación papilar aumentada', 'Palidez papilar', 'Bordes borrosos', 'Neovascularización papilar'] },
+  { id: 'fondo_papila', label: 'Papila óptica', normal: 'Papila de bordes definidos', medida: 'RCD', opciones: ['Edema de papila', 'Excavación papilar aumentada', 'Palidez papilar', 'Bordes borrosos', 'Neovascularización papilar'] },
   { id: 'fondo_macula', label: 'Mácula', opciones: ['Drusas', 'Edema macular', 'Hemorragia macular', 'Membrana epirretiniana', 'Agujero macular', 'DMAE'] },
-  { id: 'fondo_retina', label: 'Retina periférica', opciones: ['Desgarro retiniano', 'Desprendimiento de retina', 'Hemorragias en llama', 'Exudados duros/blandos', 'Retinopatía diabética'] },
-  { id: 'fondo_av', label: 'Relación arteria/vena', opciones: ['Estrechamiento arteriolar', 'Cruces A-V patológicos', 'Ingurgitación venosa', 'Tortuosidad vascular'] },
+  { id: 'fondo_retina', label: 'Retina periférica', normal: 'Retina aplicada', opciones: ['Desgarro retiniano', 'Desprendimiento de retina', 'Hemorragias en llama', 'Exudados duros/blandos', 'Retinopatía diabética'] },
+  { id: 'fondo_av', label: 'Relación arteria/vena', normal: '2/3', opciones: ['Estrechamiento arteriolar', 'Cruces A-V patológicos', 'Ingurgitación venosa', 'Tortuosidad vascular'] },
 ]
 
 export const METODOS_PIO = [

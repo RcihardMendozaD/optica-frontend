@@ -3,19 +3,19 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SelectField } from '@/components/shared/form-fields'
-import { ESTRUCTURAS, type EstructuraExamen, FONDO_DE_OJO, METODOS_PIO } from '@/features/oftalmologia/catalogos'
+import { ESTRUCTURAS, type EstructuraExamen, FONDO_DE_OJO, METODOS_PIO, NORMAL } from '@/features/oftalmologia/catalogos'
 import type { HallazgoOjo, HistoriaClinicaValues } from '@/features/oftalmologia/hc-schema'
 import { cn } from '@/lib/utils'
 
 interface OjoCardProps {
   titulo: string
-  opciones: string[]
+  estructura: EstructuraExamen
   value: HallazgoOjo
   onChange: (v: HallazgoOjo) => void
 }
 
-/** Hallazgos de un ojo. "Sin alteraciones" se desmarca solo al registrar un hallazgo. */
-function OjoCard({ titulo, opciones, value, onChange }: OjoCardProps) {
+/** Hallazgos de un ojo. El texto normal ("Sin alteraciones") se desmarca solo al registrar un hallazgo. */
+function OjoCard({ titulo, estructura, value, onChange }: OjoCardProps) {
   const toggle = (opcion: string, marcado: boolean) => {
     const hallazgos = marcado ? [...value.hallazgos, opcion] : value.hallazgos.filter((h) => h !== opcion)
     onChange({ ...value, hallazgos, normal: !hallazgos.length && !value.otros.trim() })
@@ -23,18 +23,30 @@ function OjoCard({ titulo, opciones, value, onChange }: OjoCardProps) {
 
   return (
     <div className="space-y-2.5 rounded-md border bg-card p-3">
-      <div className="flex items-center justify-between gap-2 border-b pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
         <span className="text-xs font-semibold text-primary">{titulo}</span>
         <Label className="cursor-pointer rounded-md border border-success/30 bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
           <Checkbox
             checked={value.normal}
-            onCheckedChange={(v) => v === true && onChange({ normal: true, hallazgos: [], otros: '' })}
+            onCheckedChange={(v) => v === true && onChange({ ...value, normal: true, hallazgos: [], otros: '' })}
           />
-          Sin alteraciones
+          {estructura.normal ?? NORMAL}
         </Label>
       </div>
+      {estructura.medida && (
+        <Label className="text-xs">
+          {estructura.medida}:
+          <Input
+            value={value.medida}
+            onChange={(e) => onChange({ ...value, medida: e.target.value })}
+            placeholder="Ej.: 0.3"
+            aria-label={`${titulo}: ${estructura.medida}`}
+            className="h-8 text-xs"
+          />
+        </Label>
+      )}
       <div className="flex flex-wrap gap-1.5">
-        {opciones.map((op) => {
+        {estructura.opciones.map((op) => {
           const marcado = value.hallazgos.includes(op)
           return (
             <Label
@@ -75,7 +87,7 @@ function Estructura({ form, estructura }: { form: UseFormReturn<HistoriaClinicaV
           render={({ field }) => (
             <OjoCard
               titulo={ojo === 'od' ? 'Ojo derecho (OD)' : 'Ojo izquierdo (OI)'}
-              opciones={estructura.opciones}
+              estructura={estructura}
               value={field.value}
               onChange={field.onChange}
             />
@@ -115,7 +127,7 @@ export function ExamenFisico({ form }: { form: UseFormReturn<HistoriaClinicaValu
         <h4 className="text-sm font-semibold">10. Fondo de ojo</h4>
         {FONDO_DE_OJO.map((e) => (
           <div key={e.id} className="space-y-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-            <div className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{e.label}</div>
+            <div className="text-xs font-semibold text-muted-foreground">{e.label}</div>
             <Estructura form={form} estructura={e} />
           </div>
         ))}

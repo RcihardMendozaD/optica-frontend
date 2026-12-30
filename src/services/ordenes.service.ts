@@ -1,28 +1,23 @@
-import { api, USE_MOCKS } from '@/services/http'
-import { commit, db, notFound, respond } from '@/services/mock-db'
-import type { EstadoOrden, OrdenDetalle, OrdenTrabajo } from '@/types'
+import { api, notifyDataChange } from '@/services/http'
+import type { EstadoOrden, OrdenDetalle } from '@/types'
+import { recetaDesdeDto, type RecetaDto } from '@/services/optometria-dto'
 
-function detalle(o: OrdenTrabajo): OrdenDetalle {
-  return {
-    ...o,
-    cliente: db.clientes.find((c) => c.id === o.clienteId) ?? notFound('Cliente', o.clienteId),
-    receta: db.recetas.find((r) => r.id === o.recetaId),
-  }
-}
+type OrdenDto = Omit<OrdenDetalle, 'receta'> & { receta?: RecetaDto }
+
+const desdeDto = ({ receta, ...orden }: OrdenDto): OrdenDetalle => ({ ...orden, ...(receta && { receta: recetaDesdeDto(receta) }) })
+
+/** 7 → ORD-0007 */
+export const numeroOrden = (id: string) => `ORD-${id.padStart(4, '0')}`
 
 export const ordenesService = {
-  /** GET /ordenes → la más reciente primero */
-  listar(): Promise<OrdenDetalle[]> {
-    if (!USE_MOCKS) return api.get('/ordenes')
-    return respond([...db.ordenes].sort((a, b) => b.id.localeCompare(a.id)).map(detalle))
+  /** GET /ordenes → la más reciente primero. Se crean al vender en Óptica */
+  async listar(): Promise<OrdenDetalle[]> {
+    return (await api.get<OrdenDto[]>('/ordenes')).map(desdeDto)
   },
 
   /** PATCH /ordenes/{id}/estado */
-  async cambiarEstado(id: string, estado: EstadoOrden): Promise<OrdenDetalle> {
-    if (!USE_MOCKS) return api.patch(`/ordenes/${id}/estado`, { estado })
-    const orden = db.ordenes.find((o) => o.id === id) ?? notFound('Orden', id)
-    orden.estado = estado
-    commit()
-    return respond(detalle(orden))
+  async cambiarEstado(id: string, estado: EstadoOrden): Promise<void> {
+    await api.patch(`/ordenes/${id}/estado`, { estado })
+    notifyDataChange()
   },
 }
