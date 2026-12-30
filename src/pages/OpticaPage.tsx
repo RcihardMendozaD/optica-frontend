@@ -1,14 +1,20 @@
 import { StoreIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CabeceraPaciente } from '@/components/shared/CabeceraPaciente'
 import { EstacionAtencion } from '@/components/shared/EstacionAtencion'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { ResultadoOpticaBadge } from '@/components/shared/StatusBadge'
+import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { OrdenLaboratorioForm } from '@/features/ordenes/OrdenLaboratorioForm'
+import { ResumenVenta } from '@/features/ordenes/ResumenVenta'
+import { VentaOptica } from '@/features/ordenes/VentaOptica'
 import { useQuery } from '@/hooks/use-query'
 import { citasService } from '@/services/citas.service'
 
 type Filtro = 'cola' | 'finalizados'
+
+const DESCRIPCION = 'Agrega lo que se lleva el paciente, cobra y emite su boleta o factura.'
 
 export function OpticaPage() {
   const { data, loading } = useQuery(() => citasService.listar(), [], 60_000)
@@ -20,13 +26,22 @@ export function OpticaPage() {
   const seleccionada = todas.find((c) => c.id === params.get('cita') && (c.estado === 'optica' || c.resultadoOptica))
   const seleccionar = (id?: string) => setParams(id ? { cita: id } : {}, { replace: true })
 
+  // La venta usa toda la pantalla; la lista de pacientes vuelve al terminar
+  if (seleccionada && !seleccionada.resultadoOptica)
+    return (
+      <>
+        <PageHeader title="Óptica" step={4} description={DESCRIPCION} />
+        <VentaOptica key={seleccionada.id} cita={seleccionada} onVolver={() => seleccionar()} />
+      </>
+    )
+
   return (
     <EstacionAtencion
       titulo="Óptica"
       paso={4}
-      descripcion="Revisa la receta, elige la montura y las lunas del inventario y registra si el paciente compró."
+      descripcion={DESCRIPCION}
       icon={StoreIcon}
-      ayuda="Revisa su receta importada, elige lo que se lleva y registra si compró o no."
+      ayuda="Verás su receta, agregas lo que se lleva y emites su comprobante."
       citas={citas}
       loading={loading && !data}
       seleccionada={seleccionada}
@@ -41,7 +56,14 @@ export function OpticaPage() {
         </Tabs>
       }
     >
-      {seleccionada && <OrdenLaboratorioForm key={seleccionada.id} cita={seleccionada} onFinalizado={() => seleccionar()} />}
+      {seleccionada && (
+        <Card key={seleccionada.id}>
+          <CabeceraPaciente cita={seleccionada} />
+          <CardContent>
+            <ResumenVenta cita={seleccionada} />
+          </CardContent>
+        </Card>
+      )}
     </EstacionAtencion>
   )
 }

@@ -21,6 +21,30 @@ export function nombreMedicamento(m: Medicamento): string {
 export const periodoValido = (m: MedicamentoRecetado) =>
   m.periodoHoras !== null && Number.isInteger(m.periodoHoras) && m.periodoHoras >= 1 && m.periodoHoras <= PERIODO_MAX_HORAS
 
+export const DOSIS_MAX = 60
+export const dosisValida = (m: MedicamentoRecetado) => !!m.dosis?.trim()
+
+/** Sugerencias: también se puede escribir otra */
+export const DOSIS = [
+  '1 pastilla',
+  '½ pastilla',
+  '2 pastillas',
+  '1 cápsula',
+  '1 gota en cada ojo',
+  '2 gotas en cada ojo',
+  '1 gota en el ojo derecho',
+  '1 gota en el ojo izquierdo',
+  'Una capa fina de ungüento',
+  '5 ml',
+  '10 ml',
+  '1 sobre',
+  '1 ampolla',
+]
+
+/** "1 pastilla cada 8 h" */
+export const indicacion = (m: MedicamentoRecetado) =>
+  [m.dosis, m.periodoHoras && `cada ${m.periodoHoras} h`].filter(Boolean).join(' ')
+
 /** Minúsculas y sin tildes, para comparar lo que se escribe con el catálogo */
 const normalizar = (texto: string) =>
   texto

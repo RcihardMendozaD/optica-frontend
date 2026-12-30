@@ -1,16 +1,14 @@
-import { hoy } from '@/lib/format'
 import type { ClienteInput } from '@/services/clientes.service'
 import { api, notifyDataChange } from '@/services/http'
 import { type CitaDto, citaDesdeDto, optometriaADto, type RecetaInput } from '@/services/optometria-dto'
-import { leerLocal, modificarLocal, nextId } from '@/services/local-db'
+import { type OrdenInput, type VentaInput, ventasService } from '@/services/ventas.service'
 import type {
   CitaDetalle,
+  Comprobante,
   EstadoCita,
   Lensometria,
   MedicamentoRecetado,
-  MetodoPago,
   MotivoCita,
-  OrdenTrabajo,
   Venta,
 } from '@/types'
 
@@ -20,42 +18,20 @@ export interface HorarioInput {
   motivo: MotivoCita
 }
 
-export type OrdenInput = Omit<OrdenTrabajo, 'id' | 'citaId' | 'clienteId' | 'recetaId' | 'fecha' | 'estado'>
-
-export interface VentaInput {
-  monturaId: number
-  /** null: solo se lleva la montura */
-  lunaId: number | null
-  cantidadLunas: number
-  metodoPago: MetodoPago
-}
-
-/** Añade a las citas de la API lo que por ahora solo se guarda en este navegador. */
-function conDatosLocales(citas: CitaDto[]): CitaDetalle[] {
-  const { atenciones } = leerLocal()
-  return citas.map((dto) => {
-    const c = citaDesdeDto(dto)
-    const local = atenciones[c.id]
-    if (!local) return c
-    // Las refracciones anteriores a la API siguen en `local`; si la cita ya trae la suya, manda esa
-    return { ...local, ...c, resultadoOptica: c.resultadoOptica ?? local.resultadoOptica }
-  })
-}
-
 export const citasService = {
   /** GET /citas → la más reciente primero */
   async listar(): Promise<CitaDetalle[]> {
-    return conDatosLocales(await api.get('/citas'))
+    return (await api.get<CitaDto[]>('/citas')).map(citaDesdeDto)
   },
 
   /** GET /citas?estado=... (cola de cada módulo, en orden de llegada) */
   async listarPorEstado(estado: EstadoCita): Promise<CitaDetalle[]> {
-    return conDatosLocales(await api.get(`/citas?estado=${estado}`))
+    return (await api.get<CitaDto[]>(`/citas?estado=${estado}`)).map(citaDesdeDto)
   },
 
   /** GET /clientes/{id}/historial → todas sus citas, la más reciente primero */
   async historial(clienteId: string): Promise<CitaDetalle[]> {
-    return conDatosLocales(await api.get(`/clientes/${encodeURIComponent(clienteId)}/historial`))
+    return (await api.get<CitaDto[]>(`/clientes/${encodeURIComponent(clienteId)}/historial`)).map(citaDesdeDto)
   },
 
   /** POST /citas → cita de un cliente registrado; 409 si el horario está ocupado */
@@ -94,33 +70,24 @@ export const citasService = {
     notifyDataChange()
   },
 
-  /**
-   * POST /citas/{id}/venta → descuenta el stock y finaliza la cita; 409 si falta stock.
-   * Los medicamentos y la orden de laboratorio (si lleva lunas) quedan en este navegador.
-   */
-  async vender(cita: CitaDetalle, venta: VentaInput, orden: OrdenInput | null, medicamentos: MedicamentoRecetado[]): Promise<Venta> {
-    const registrada = await api.post<Venta>(`/citas/${cita.id}/venta`, venta)
-    modificarLocal((db) => {
-      if (medicamentos.length) (db.atenciones[cita.id] ??= {}).medicamentos = medicamentos
-      if (orden) {
-        db.ordenes.push({
-          ...orden,
-          id: nextId('ORD', db.ordenes.map((o) => o.id), 4),
-          citaId: cita.id,
-          clienteId: cita.clienteId,
-          recetaId: cita.receta?.id,
-          fecha: hoy(),
-          estado: 'pendiente',
-        })
-      }
-    })
-    return registrada
+  /** PUT /citas/{id}/medicamentos → guarda o reemplaza la receta; 409 si ya no está en Oftalmología */
+  async guardarMedicamentos(citaId: string, medicamentos: MedicamentoRecetado[]): Promise<void> {
+    await api.put(`/citas/${citaId}/medicamentos`, { medicamentos })
   },
 
-  /** POST /citas/{id}/no-compro → solo registra que no compró. Los medicamentos quedan en este navegador. */
-  async finalizarSinCompra(cita: CitaDetalle, medicamentos: MedicamentoRecetado[]): Promise<void> {
-    await api.post(`/citas/${cita.id}/no-compro`, {})
-    if (medicamentos.length) modificarLocal((db) => void ((db.atenciones[cita.id] ??= {}).medicamentos = medicamentos))
-    else notifyDataChange()
+  /** Registra la venta de la cita con su orden de trabajo, emite el comprobante y la finaliza (POST /ventas) */
+  vender(citaId: string, venta: VentaInput, orden: OrdenInput | null): Promise<Comprobante> {
+    return ventasService.vender({ ...venta, citaId: Number(citaId), orden })
+  },
+
+  /** GET /citas/{id}/venta → null si no compró */
+  venta(citaId: string): Promise<Venta | null> {
+    return api.get(`/citas/${citaId}/venta`)
+  },
+
+  /** POST /citas/{id}/no-compro → solo registra que no compró */
+  async finalizarSinCompra(citaId: string): Promise<void> {
+    await api.post(`/citas/${citaId}/no-compro`, {})
+    notifyDataChange()
   },
 }

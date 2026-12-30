@@ -17,7 +17,7 @@ export function OftalmologiaPage() {
       paso={3}
       descripcion="Historia clínica oftalmológica precargada con los datos de Admisión y Optometría."
       icon={FileHeartIcon}
-      ayuda="Se abrirá su historia clínica oftalmológica precargada (modo volátil: no se guarda)."
+      ayuda="Se abrirá su historia clínica oftalmológica precargada (modo volátil: solo se guarda la receta de medicamentos)."
       citas={data ?? []}
       loading={loading && !data}
       seleccionada={seleccionada}

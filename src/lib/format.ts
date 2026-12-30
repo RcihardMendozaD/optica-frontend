@@ -20,6 +20,10 @@ export function formatFecha(iso?: string): string {
   return `${d}/${m}/${y}`
 }
 
+const fechaLarga = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
+/** 2026-12-24 → jueves, 24 de diciembre */
+export const formatFechaLarga = (iso: string) => fechaLarga.format(parseIsoDate(iso))
+
 /** Años cumplidos a hoy; undefined si no hay fecha o es futura. */
 export function calcularEdad(nacimiento?: string): number | undefined {
   if (!nacimiento || nacimiento > hoy()) return undefined

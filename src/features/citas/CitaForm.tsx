@@ -42,7 +42,7 @@ export function CitaForm({ cliente, cambios, citas, onCreada }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
-      <CamposCita form={form} citas={citas} />
+      <CamposCita form={form} clienteId={cliente.id} citas={citas} />
       <div className="flex justify-end">
         <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={form.formState.isSubmitting || !citas}>
           {form.formState.isSubmitting && <Loader2Icon className="animate-spin" />}

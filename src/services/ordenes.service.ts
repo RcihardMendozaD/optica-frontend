@@ -1,24 +1,23 @@
-import { citasService } from '@/services/citas.service'
-import { leerLocal, modificarLocal } from '@/services/local-db'
+import { api, notifyDataChange } from '@/services/http'
 import type { EstadoOrden, OrdenDetalle } from '@/types'
+import { recetaDesdeDto, type RecetaDto } from '@/services/optometria-dto'
+
+type OrdenDto = Omit<OrdenDetalle, 'receta'> & { receta?: RecetaDto }
+
+const desdeDto = ({ receta, ...orden }: OrdenDto): OrdenDetalle => ({ ...orden, ...(receta && { receta: recetaDesdeDto(receta) }) })
+
+/** 7 → ORD-0007 */
+export const numeroOrden = (id: string) => `ORD-${id.padStart(4, '0')}`
 
 export const ordenesService = {
-  /** Sin API todavía: órdenes guardadas en este navegador, la más reciente primero */
+  /** GET /ordenes → la más reciente primero. Se crean al vender en Óptica */
   async listar(): Promise<OrdenDetalle[]> {
-    const citas = new Map((await citasService.listar()).map((c) => [c.id, c]))
-    return leerLocal()
-      .ordenes.flatMap((o) => {
-        const cita = citas.get(o.citaId)
-        return cita ? [{ ...o, cliente: cita.cliente, receta: cita.receta }] : []
-      })
-      .sort((a, b) => b.id.localeCompare(a.id))
+    return (await api.get<OrdenDto[]>('/ordenes')).map(desdeDto)
   },
 
+  /** PATCH /ordenes/{id}/estado */
   async cambiarEstado(id: string, estado: EstadoOrden): Promise<void> {
-    modificarLocal((db) => {
-      const orden = db.ordenes.find((o) => o.id === id)
-      if (!orden) throw new Error(`Orden ${id} no encontrada`)
-      orden.estado = estado
-    })
+    await api.patch(`/ordenes/${id}/estado`, { estado })
+    notifyDataChange()
   },
 }

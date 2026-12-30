@@ -20,7 +20,7 @@ interface LensometriaDto {
   cerca?: string
   observacion?: string
 }
-type RecetaDto = Omit<Receta, 'od' | 'oi' | 'distanciaPupilar'> & { od: MedidaOjoDto; oi: MedidaOjoDto; distanciaPupilar?: number }
+export type RecetaDto = Omit<Receta, 'od' | 'oi' | 'distanciaPupilar'> & { od: MedidaOjoDto; oi: MedidaOjoDto; distanciaPupilar?: number }
 export type CitaDto = Omit<CitaDetalle, 'lensometria' | 'receta'> & { lensometria?: LensometriaDto; receta?: RecetaDto }
 
 export type RecetaInput = Omit<Receta, 'id' | 'clienteId' | 'citaId' | 'fecha' | 'doctorId' | 'optometrista'> & { doctorId: string }
@@ -40,11 +40,18 @@ const lenteDto = (l: { esfera: string; cilindro: string; eje: string }) => ({
 })
 const medidaOjoDto = (m: MedidaOjo) => ({ ...lenteDto(m), agudezaVisual: aTexto(m.agudezaVisual) })
 
+export const recetaDesdeDto = (r: RecetaDto): Receta => ({
+  ...r,
+  od: medidaOjo(r.od),
+  oi: medidaOjo(r.oi),
+  distanciaPupilar: r.distanciaPupilar?.toFixed(2) ?? '',
+})
+
 export function citaDesdeDto({ lensometria: l, receta: r, ...cita }: CitaDto): CitaDetalle {
   return {
     ...cita,
     ...(l && { lensometria: { ...l, od: lente(l.od), oi: lente(l.oi) } }),
-    ...(r && { receta: { ...r, od: medidaOjo(r.od), oi: medidaOjo(r.oi), distanciaPupilar: r.distanciaPupilar?.toFixed(2) ?? '' } }),
+    ...(r && { receta: recetaDesdeDto(r) }),
   }
 }
 

@@ -7,9 +7,12 @@ export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/a
 export class ApiError extends Error {
   /** Código HTTP; 0 si no hubo respuesta del servidor */
   readonly status: number
-  constructor(status: number, message: string) {
+  /** Campo `detail` de la respuesta; en los errores de NubeFacT trae código y sugerencia */
+  readonly detail: unknown
+  constructor(status: number, message: string, detail?: unknown) {
     super(message)
     this.status = status
+    this.detail = detail
   }
 }
 
@@ -35,8 +38,8 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
       guardarSesion(null)
       toast.error('Tu sesión venció. Inicia sesión de nuevo.')
     }
-    const body = (await res.json().catch(() => null)) as { message?: string } | null
-    throw new ApiError(res.status, body?.message ?? `Error ${res.status} en ${path}`)
+    const body = (await res.json().catch(() => null)) as { message?: string; detail?: unknown } | null
+    throw new ApiError(res.status, body?.message ?? `Error ${res.status} en ${path}`, body?.detail)
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
 }

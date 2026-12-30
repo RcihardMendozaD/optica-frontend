@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/features/auth/auth-context'
 import { hoy } from '@/lib/format'
 import { navFlujo, navGestion, type NavItem } from '@/lib/navigation'
+import { esAdmin } from '@/lib/permisos'
 import type { CitaDetalle } from '@/types'
 
 function NavGroup({ label, items, counts }: { label: string; items: NavItem[]; counts?: Record<string, number> }) {
@@ -78,7 +79,7 @@ export function AppSidebar({ citas }: { citas?: CitaDetalle[] }) {
 
       <SidebarContent>
         <NavGroup label="Flujo de atención" items={navFlujo} counts={counts} />
-        <NavGroup label="Gestión" items={navGestion} />
+        <NavGroup label="Gestión" items={navGestion.filter((n) => !n.soloAdmin || esAdmin(usuario))} />
       </SidebarContent>
 
       <SidebarFooter>
@@ -88,7 +89,7 @@ export function AppSidebar({ citas }: { citas?: CitaDetalle[] }) {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg">
                   <Avatar className="size-8 rounded-md">
-                    <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">LU</AvatarFallback>
+                    <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">{usuario?.usuario.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{usuario?.nombre}</span>

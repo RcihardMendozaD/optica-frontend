@@ -13,7 +13,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
 
 const schema = z.object({
-  usuario: z.string().trim().min(1, 'Ingresa tu usuario o DNI'),
+  usuario: z.string().trim().min(1, 'Ingresa tu usuario'),
   clave: z.string().min(1, 'Ingresa tu contraseña'),
 })
 type Values = z.infer<typeof schema>
@@ -49,7 +49,7 @@ export function LoginPage() {
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
-              <TextField form={form} name="usuario" label="Usuario o DNI" placeholder="Ingresa tu usuario o DNI" autoComplete="username" />
+              <TextField form={form} name="usuario" label="Usuario" placeholder="Ingresa tu usuario" autoComplete="username" />
               <TextField form={form} name="clave" label="Contraseña" type="password" placeholder="••••••••" autoComplete="current-password" />
               {form.formState.errors.root && (
                 <Alert variant="destructive">

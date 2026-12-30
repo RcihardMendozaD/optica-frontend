@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { MainLayout } from '@/components/layout/MainLayout'
+import { SoloAdmin } from '@/components/layout/SoloAdmin'
 import { LoginPage } from '@/pages/LoginPage'
 
 /** Carga diferida: cada página se descarga recién al visitarla. */
@@ -27,8 +28,15 @@ export const router = createBrowserRouter([
       { path: 'citas', ...page(() => import('@/pages/CitasPage'), 'CitasPage') },
       { path: 'recetas', ...page(() => import('@/pages/RecetasPage'), 'RecetasPage') },
       { path: 'ordenes', ...page(() => import('@/pages/OrdenesPage'), 'OrdenesPage') },
-      { path: 'ventas', ...page(() => import('@/pages/VentasPage'), 'VentasPage') },
       { path: 'inventario', ...page(() => import('@/pages/InventarioPage'), 'InventarioPage') },
+      {
+        element: <SoloAdmin />,
+        children: [
+          { path: 'ventas', ...page(() => import('@/pages/VentasPage'), 'VentasPage') },
+          { path: 'ventas/nueva', ...page(() => import('@/pages/NuevaVentaPage'), 'NuevaVentaPage') },
+          { path: 'horario', ...page(() => import('@/pages/HorarioPage'), 'HorarioPage') },
+        ],
+      },
       { path: '*', ...page(() => import('@/pages/NotFoundPage'), 'NotFoundPage') },
     ],
   },

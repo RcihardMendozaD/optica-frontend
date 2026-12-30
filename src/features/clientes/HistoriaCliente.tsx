@@ -6,6 +6,7 @@ import { EstadoCitaBadge, ResultadoOpticaBadge } from '@/components/shared/Statu
 import { Skeleton } from '@/components/ui/skeleton'
 import { esModificable } from '@/features/citas/horario'
 import { type CitaMedida, EvolucionMedidas } from '@/features/clientes/EvolucionMedidas'
+import { indicacion } from '@/features/medicamentos/medicamento-utils'
 import { RecetaResumen } from '@/features/recetas/RecetaResumen'
 import { useQuery } from '@/hooks/use-query'
 import { formatFecha, orDash } from '@/lib/format'
@@ -98,7 +99,7 @@ function Visita({ cita }: { cita: CitaDetalle }) {
               {medicamentos.map((m) => (
                 <li key={m.productoId}>
                   {m.nombre}
-                  {m.periodoHoras && <span className="text-muted-foreground"> · cada {m.periodoHoras} h</span>}
+                  <span className="text-muted-foreground"> · {indicacion(m)}</span>
                 </li>
               ))}
             </ul>

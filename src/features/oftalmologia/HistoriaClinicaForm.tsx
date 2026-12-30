@@ -18,6 +18,7 @@ import { useRef, useState } from 'react'
 import { useFieldArray, useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { CabeceraPaciente } from '@/components/shared/CabeceraPaciente'
+import { ConfirmarSalida } from '@/components/shared/ConfirmarSalida'
 import { SelectField, TextareaField, TextField } from '@/components/shared/form-fields'
 import { PrintDialog } from '@/components/shared/PrintDialog'
 import { RefraccionTable } from '@/components/shared/RefraccionTable'
@@ -26,6 +27,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { DialogoControl } from '@/features/citas/DialogoControl'
+import { dosisValida, periodoValido } from '@/features/medicamentos/medicamento-utils'
+import { RecetaMedicamentos } from '@/features/medicamentos/RecetaMedicamentos'
 import { CIE10, CPMS } from '@/features/oftalmologia/catalogos'
 import { ExamenFisico } from '@/features/oftalmologia/ExamenFisico'
 import { HistoriaClinicaDoc, RecetaMedicaDoc, SolicitudProcedimientosDoc } from '@/features/oftalmologia/hc-docs'
@@ -78,8 +82,8 @@ interface HistoriaClinicaFormProps {
 }
 
 /**
- * Historia clínica oftalmológica en MODO VOLÁTIL: nada de lo escrito aquí se
- * guarda. Al elegir el destino del paciente, el formulario se descarta.
+ * Historia clínica oftalmológica en MODO VOLÁTIL: de lo escrito aquí solo se guarda
+ * la receta de medicamentos. Al elegir el destino del paciente, el resto se descarta.
  * (El componente se monta con key = cita.id, así cada paciente empieza limpio.)
  */
 export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormProps) {
@@ -89,23 +93,55 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
   const [documento, setDocumento] = useState<Documento | null>(null)
   const [snapshot, setSnapshot] = useState<{ v: HistoriaClinicaValues; firma: string | null } | null>(null)
   const [derivando, setDerivando] = useState<EstadoCita | null>(null)
+  const [medicamentosIniciales] = useState(cita.medicamentos ?? [])
+  const [medicamentos, setMedicamentos] = useState(medicamentosIniciales)
+  const [agendando, setAgendando] = useState(false)
+  const [mostrarErrores, setMostrarErrores] = useState(false)
+
+  // isDirty se lee aquí para que el formulario lo mantenga al día
+  const { isDirty } = form.formState
+  const derivado = useRef(false)
+  const hayCambios = () =>
+    !derivado.current &&
+    (isDirty || JSON.stringify(medicamentos) !== JSON.stringify(medicamentosIniciales) || !!firmaRef.current?.toDataUrl())
 
   const abrirDocumento = (doc: Documento) => {
+    // Una receta sin dosis o periodo no se debe entregar al paciente
+    if (doc === 'receta' && !medicamentosValidos()) return
     setSnapshot({ v: form.getValues(), firma: firmaRef.current?.toDataUrl() ?? null })
     setDocumento(doc)
   }
 
-  async function derivar(estado: EstadoCita) {
+  function medicamentosValidos() {
+    const validos = medicamentos.every((m) => dosisValida(m) && periodoValido(m))
+    setMostrarErrores(!validos)
+    if (!validos) toast.error('Indica la dosis y el periodo en horas de cada medicamento de la receta.')
+    return validos
+  }
+
+  async function derivar(estado: EstadoCita): Promise<boolean> {
+    if (!medicamentosValidos()) return false
     setDerivando(estado)
     try {
+      // Primero la receta: solo se puede guardar mientras el paciente está en Oftalmología
+      if (medicamentos.length || cita.medicamentos) await citasService.guardarMedicamentos(cita.id, medicamentos)
       await citasService.cambiarEstado(cita.id, estado)
+      derivado.current = true
       firmaRef.current?.clear()
       toast.warning(`Paciente derivado: ${DESTINOS.find((d) => d.estado === estado)?.label}. La evaluación clínica se borró de la memoria.`)
       onDerivado()
+      return true
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo derivar al paciente.')
       setDerivando(null)
+      return false
     }
+  }
+
+  // El control se agenda antes de cerrar la atención
+  const elegirDestino = (estado: EstadoCita) => {
+    if (estado !== 'control') void derivar(estado)
+    else if (medicamentosValidos()) setAgendando(true)
   }
 
   const sincronizarCie10 = (i: number, campo: 'descripcion' | 'codigo', valor: string) => {
@@ -128,7 +164,7 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
         <TriangleAlertIcon className="text-warning" />
         <AlertTitle>Modo volátil activo</AlertTitle>
         <AlertDescription>
-          Esta evaluación oftalmológica no se guarda en ningún lado. Al elegir el destino del paciente, todos los datos clínicos
+          De esta evaluación solo se guarda la receta de medicamentos. Al elegir el destino del paciente, los demás datos clínicos
           (anamnesis, examen físico, CIE-10, plan, procedimientos y firma) se borran de la memoria. Imprime lo que necesites antes.
         </AlertDescription>
       </Alert>
@@ -177,14 +213,6 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
                 />
                 <TextareaField form={form} name="anamnesis.patologicos" label="Antecedentes patológicos" rows={2} placeholder="HTA, diabetes mellitus, glaucoma, etc." />
                 <TextareaField form={form} name="anamnesis.quirurgicos" label="Antecedentes quirúrgicos" rows={2} placeholder="Cirugías oculares o sistémicas previas…" />
-                <TextareaField
-                  form={form}
-                  name="anamnesis.rams"
-                  label={<span className="text-destructive">RAMs (reacciones adversas a medicamentos)</span>}
-                  rows={2}
-                  placeholder="Niega / especificar alergias…"
-                  className="md:col-span-2 [&_textarea]:border-destructive/30 [&_textarea]:bg-destructive/5"
-                />
               </div>
             </Seccion>
 
@@ -242,6 +270,18 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
               </div>
             </Seccion>
 
+            <div className="space-y-4">
+              <TextareaField
+                form={form}
+                name="anamnesis.rams"
+                label={<span className="text-destructive">RAMs (reacciones adversas a medicamentos)</span>}
+                rows={2}
+                placeholder="Niega / especificar alergias…"
+                className="[&_textarea]:border-destructive/30 [&_textarea]:bg-destructive/5"
+              />
+              <RecetaMedicamentos value={medicamentos} onChange={setMedicamentos} mostrarErrores={mostrarErrores} />
+            </div>
+
             <Seccion icon={SignatureIcon} titulo="V. Firma del profesional">
               <SignaturePad ref={firmaRef} />
             </Seccion>
@@ -266,7 +306,7 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
             </p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {DESTINOS.map((d) => (
-                <Button key={d.estado} type="button" size="lg" variant={d.variant} disabled={!!derivando} onClick={() => derivar(d.estado)}>
+                <Button key={d.estado} type="button" size="lg" variant={d.variant} disabled={!!derivando} onClick={() => elegirDestino(d.estado)}>
                   {derivando === d.estado && <Loader2Icon className="animate-spin" />}
                   {d.label}
                 </Button>
@@ -276,9 +316,13 @@ export function HistoriaClinicaForm({ cita, onDerivado }: HistoriaClinicaFormPro
         </Card>
       </form>
 
+      <ConfirmarSalida modulo="Oftalmología" hayCambios={hayCambios} />
+
+      {agendando && <DialogoControl cliente={cita.cliente} onClose={() => setAgendando(false)} onAgendada={() => derivar('control')} />}
+
       <PrintDialog open={!!documento} onOpenChange={(o) => !o && setDocumento(null)} title={documento ? titulos[documento] : ''} formato="A4">
         {snapshot && documento === 'hc' && <HistoriaClinicaDoc v={snapshot.v} firma={snapshot.firma} />}
-        {snapshot && documento === 'receta' && <RecetaMedicaDoc v={snapshot.v} />}
+        {snapshot && documento === 'receta' && <RecetaMedicaDoc v={snapshot.v} medicamentos={medicamentos} />}
         {snapshot && documento === 'procedimientos' && <SolicitudProcedimientosDoc v={snapshot.v} />}
       </PrintDialog>
     </div>

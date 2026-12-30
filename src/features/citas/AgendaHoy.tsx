@@ -7,11 +7,9 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from '@/components/ui/skeleton'
 import { type AccionesCita, MenuCita } from '@/features/citas/MenuCita'
 import { aMinutos, DURACION_MIN, minutosAhora } from '@/features/citas/horario'
-import { hoy, parseIsoDate } from '@/lib/format'
+import { formatFechaLarga, hoy } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { CitaDetalle } from '@/types'
-
-const fechaLarga = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
 
 interface Props extends AccionesCita {
   /** Todas las citas; undefined mientras se cargan */
@@ -28,7 +26,7 @@ export function AgendaHoy({ citas, loading, ...acciones }: Props) {
     <Card>
       <CardHeader>
         <CardTitle>Agenda de hoy</CardTitle>
-        <CardDescription className="first-letter:uppercase">{fechaLarga.format(parseIsoDate(hoy()))}</CardDescription>
+        <CardDescription className="first-letter:uppercase">{formatFechaLarga(hoy())}</CardDescription>
         {citas && (
           <CardAction>
             <Badge variant="secondary">{deHoy.length === 1 ? '1 cita' : `${deHoy.length} citas`}</Badge>

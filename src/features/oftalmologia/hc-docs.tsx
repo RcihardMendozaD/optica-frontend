@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { CLINICA, LumedLogo } from '@/components/shared/LumedLogo'
+import { indicacion } from '@/features/medicamentos/medicamento-utils'
 import { ESTRUCTURAS, FONDO_DE_OJO } from '@/features/oftalmologia/catalogos'
 import { type HistoriaClinicaValues, resumenHallazgo } from '@/features/oftalmologia/hc-schema'
 import { formatFecha, orDash } from '@/lib/format'
-import type { MedidaOjo } from '@/types'
+import type { MedicamentoRecetado, MedidaOjo } from '@/types'
 
 /**
  * Documentos A4 que se imprimen desde Oftalmología. Usan colores fijos
@@ -153,8 +154,8 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           {ESTRUCTURAS.map((e) => (
             <tr key={e.id}>
               <td className={tdLabel}>{e.label}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_od`])}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_oi`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_od`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_oi`])}</td>
             </tr>
           ))}
           <tr>
@@ -165,8 +166,8 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
           {FONDO_DE_OJO.map((e) => (
             <tr key={e.id}>
               <td className={tdLabel}>Fondo de ojo — {e.label}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_od`])}</td>
-              <td className={td}>{resumenHallazgo(v.examen[`${e.id}_oi`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_od`])}</td>
+              <td className={td}>{resumenHallazgo(e, v.examen[`${e.id}_oi`])}</td>
             </tr>
           ))}
         </tbody>
@@ -186,13 +187,21 @@ export function HistoriaClinicaDoc({ v, firma }: { v: HistoriaClinicaValues; fir
   )
 }
 
-export function RecetaMedicaDoc({ v }: { v: HistoriaClinicaValues }) {
+export function RecetaMedicaDoc({ v, medicamentos }: { v: HistoriaClinicaValues; medicamentos: MedicamentoRecetado[] }) {
   return (
     <Hoja titulo="RECETA MÉDICA OFTALMOLÓGICA" fecha={v.fechaAtencion}>
       <Paciente v={v} />
       <Seccion>DIAGNÓSTICO(S)</Seccion>
       <Lista items={diagnosticosTexto(v)} />
-      <Seccion>INDICACIONES MÉDICAS (Rp.)</Seccion>
+      {medicamentos.length > 0 && (
+        <>
+          <Seccion>MEDICAMENTOS (Rp.)</Seccion>
+          <div className="text-[12.5px]">
+            <Lista items={medicamentos.map((m) => `${m.nombre}: ${indicacion(m)}`)} />
+          </div>
+        </>
+      )}
+      <Seccion>{medicamentos.length > 0 ? 'INDICACIONES MÉDICAS' : 'INDICACIONES MÉDICAS (Rp.)'}</Seccion>
       <div className="min-h-32 text-[12.5px]">
         <Lista items={v.indicaciones.map((i) => i.texto.trim())} />
       </div>

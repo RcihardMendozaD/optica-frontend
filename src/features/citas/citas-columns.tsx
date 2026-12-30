@@ -2,11 +2,11 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { SortableHeader } from '@/components/shared/DataTable'
 import { PacienteInfo } from '@/components/shared/PacienteInfo'
 import { EstadoCitaBadge, ResultadoOpticaBadge } from '@/components/shared/StatusBadge'
-import { type AccionesCita, MenuCita } from '@/features/citas/MenuCita'
-import { formatFecha, textoPaciente } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import { formatFecha, nombreCompleto, textoPaciente } from '@/lib/format'
 import type { CitaDetalle } from '@/types'
 
-export function citasColumns(acciones: AccionesCita): ColumnDef<CitaDetalle>[] {
+export function citasColumns(onVer: (cita: CitaDetalle) => void): ColumnDef<CitaDetalle>[] {
   return [
     {
       id: 'paciente',
@@ -43,7 +43,9 @@ export function citasColumns(acciones: AccionesCita): ColumnDef<CitaDetalle>[] {
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
         <div className="flex justify-end">
-          <MenuCita cita={row.original} {...acciones} />
+          <Button variant="outline" size="sm" aria-label={`Ver la cita de ${nombreCompleto(row.original.cliente)}`} onClick={() => onVer(row.original)}>
+            Ver
+          </Button>
         </div>
       ),
     },

@@ -65,7 +65,7 @@ function Editar({ cita, citas, onClose }: { cita: CitaDetalle; citas?: CitaDetal
         <DialogDescription>{resumen(cita)}</DialogDescription>
       </DialogHeader>
       <form id="editar-cita" onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
-        <CamposCita form={form} citas={citas} actual={cita} />
+        <CamposCita form={form} clienteId={cita.clienteId} citas={citas} actual={cita} />
       </form>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
